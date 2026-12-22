@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OWASP Dependency-Check suppression file.
+
+  This is the ONLY deferral channel for a dependency-scan finding this project will not fix right
+  now (project_params.md §4's "Baseline / known-issues mechanism" precedent for Qodana - a written
+  reason plus a tracker item, never a merge past a red pipeline, applies here the same way). Never
+  suppress a whole library blindly, and never suppress a finding with no written reason.
+
+  Entry rules - every <suppress> element added here MUST:
+    1. Match as narrowly as the schema allows for the actual finding - a specific CVE/vulnerability
+       name, or a specific dependency's GAV/packageUrl/sha1, never a wildcard that would also hide
+       an unrelated future finding on the same or a different library.
+    2. Carry a <notes> element stating, in prose, WHY this finding does not apply or is accepted -
+       e.g. "not reachable at runtime", "false positive: CPE misidentifies this artifact", "fix
+       requires a breaking upgrade, tracked below".
+    3. State this entry's removal trigger in prose - the work or condition that either fixes the
+       real issue or re-evaluates the suppression. An entry with no removal trigger is a permanent, unreviewable exception, which
+       this project does not accept for a security finding (contrast the Qodana ledger's own rare
+       "no removal trigger, permanent by design" entries - those cover analyzer artifacts about
+       this project's OWN code shape, never a third-party CVE, which can always eventually be
+       upgraded away).
+    4. Prefer <until> only when the suppression is genuinely time-boxed (e.g. "the fixed version
+       ships within N weeks") - omit it for a suppression with no natural
+       expiry, and let the removal trigger above be the only close-out mechanism instead.
+
+  Schema: https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd (dependency-
+  check-maven's own documented current suppression-file schema at the version pinned in the root
+  pom, org.owasp:dependency-check-maven:13.0.0).
+
+  This file holds the suppressions currently in force (see the <suppress> elements below; each one
+  carries its own <notes> reason and removal trigger). Add a <suppress> block, following
+  the rules above, only when a real finding needs deferring, and delete it when its removal trigger
+  is done.
+
+  xsi:schemaLocation: points the namespace above at dependency-suppression.1.3.xsd, a
+  verbatim local copy of the same schema kept next to this file - not a change to the namespace itself,
+  which stays exactly what dependency-check-maven 13.0.0 documents and requires. Without it, IntelliJ's
+  XmlHighlighting inspection cannot resolve the bare https:// namespace URI offline (the sandboxed
+  Qodana container has no network access) and reports "URI is not registered", failing the
+  failThreshold: 0 gate. dependency-check-maven's own JAXB unmarshaller ignores xsi:schemaLocation (it
+  validates against a schema bundled in the plugin jar, never one resolved from the instance document),
+  so this hint is inert to the actual scan - confirmed by a local `mvn org.owasp:dependency-check-maven:
+  aggregate` run failing only on the known missing-NVD_API_KEY error, never a suppression-file parse
+  error.
+-->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd dependency-suppression.1.3.xsd">
+    <suppress>
+        <notes>
+            httpcore5 5.0.2 is SHADED inside com.github.docker-java:docker-java-transport-
+            zerodep 3.4.2, itself pulled in by org.testcontainers (provided scope in
+            kekrop-database-testkit - the consumer supplies its own Testcontainers at test time). No
+            upstream release fixes it: even the newest docker-java-transport-zerodep, 3.7.1, still
+            bundles httpcore5 5.3.6, and CVE-2026-54399/CVE-2026-54428 affect the whole httpcore5
+            5.0-alpha..5.4.2 range (checked with `mvn dependency:tree`, as of 2026-09-28). Accepted for
+            now (user decision, 2026-09-28). Removal trigger: remove this entry when a
+            docker-java/Testcontainers release bundles httpcore5 >= 5.4.3 and kekrop-database-testkit is
+            bumped to it, or when the scan stops reporting it.
+        </notes>
+        <packageUrl>pkg:maven/org.apache.httpcomponents.core5/httpcore5@5.0.2</packageUrl>
+        <cve>CVE-2026-54399</cve>
+        <cve>CVE-2026-54428</cve>
+    </suppress>
+    <suppress>
+        <notes>
+            Same root cause as the httpcore5@5.0.2 entry above - httpcore5-h2 5.0.2 is the HTTP/2 sibling of
+            that artifact, SHADED inside the same
+            com.github.docker-java:docker-java-transport-zerodep 3.4.2 jar, itself pulled in by
+            org.testcontainers (provided scope in kekrop-database-testkit - the consumer supplies its
+            own Testcontainers at test time). No upstream release fixes it, exactly as for httpcore5.
+            Accepted for now under the user's existing httpcore5 decision (2026-09-28). Removal trigger:
+            remove this entry when a docker-java/Testcontainers release bundles
+            httpcore5-h2 >= 5.4.3 and kekrop-database-testkit is bumped to it, or when the scan stops
+            reporting it.
+        </notes>
+        <packageUrl>pkg:maven/org.apache.httpcomponents.core5/httpcore5-h2@5.0.2</packageUrl>
+        <cve>CVE-2026-54399</cve>
+        <cve>CVE-2026-54428</cve>
+    </suppress>
+</suppressions>

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Acceptance sandbox for the kekrop-maven-plugin 'generate-test' goal. Same
+         shape as the sample-rewrite IT (a class annotated @Sample, kekrop-sample-handler wired MANUALLY
+         into the plugin <dependencies>), but this project ALSO carries a second @Sample-annotated class
+         under src/test/java and binds BOTH the 'generate' and 'generate-test' executions. Proves: (a) a
+         main-source class is still woven by 'generate' exactly as before; (b) a test-source class is woven
+         by 'generate-test' into target/test-classes, never target/classes; (c) the built main jar carries
+         nothing from test sources. invoker.goals runs the full lifecycle (through 'package') TWICE with no
+         intervening 'clean', mirroring double-run's own proof that the idempotent re-run mechanism
+         holds for the test pass too, not only the main one. -->
+
+    <groupId>org.kekrop.it</groupId>
+    <artifactId>generate-test</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <!-- Compile dependency: both MainTarget.java and WovenTestTarget.java reference
+             @org.kekrop.sample.Sample, which lives in the LIGHT kekrop-sample - declared at the ordinary
+             (compile) scope so it is visible to src/main AND src/test alike. Version is filtered in from
+             the outer build so the isolated IT repo resolves the freshly-installed artifact. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-sample</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>@project.version@</version>
+                <executions>
+                    <execution>
+                        <id>kekrop-generate</id>
+                        <!-- The Mojo's defaultPhase is process-classes; bind explicitly for clarity. -->
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>kekrop-generate-test</id>
+                        <!-- The Mojo's defaultPhase is process-test-classes; bind explicitly for clarity. -->
+                        <goals>
+                            <goal>generate-test</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <dependencies>
+                    <!-- Handler discovery: the plugin finds Handler impls via ServiceLoader from its own
+                         realm, i.e. the plugin <dependencies> declared HERE - shared by BOTH executions
+                         above (a plugin's own <dependencies> apply to every one of its executions). -->
+                    <dependency>
+                        <groupId>org.kekrop.framework</groupId>
+                        <artifactId>kekrop-sample-handler</artifactId>
+                        <version>@project.version@</version>
+                    </dependency>
+                </dependencies>
+            </plugin>
+        </plugins>
+    </build>
+</project>

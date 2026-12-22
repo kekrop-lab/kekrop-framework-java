@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.kekrop.framework</groupId>
+        <artifactId>kekrop-framework</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>kekrop-logger-handler</artifactId>
+
+    <name>Kekrop Logger Handler</name>
+    <description>Internal build-time part of the Kekrop logging feature, resolved automatically through the Kekrop Maven plugin. You do not depend on it directly.</description>
+    <url>https://github.com/kekrop-lab/kekrop-framework-java/tree/master/kekrop-logger-handler</url>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- Google Auto Service: single version for both the @AutoService marker (auto-service-annotations)
+             and the compile-time processor (auto-service) that materializes the ServiceLoader file. -->
+        <auto.service.version>1.1.1</auto.service.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-engine</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-logger</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- @AutoService marker only (CLASS-retention, no runtime footprint). The processor that reads it
+             and emits META-INF/services/org.kekrop.engine.Handler is wired via annotationProcessorPaths
+             below, NOT as a compile dependency, so guava + the processor never leak onto this handler's
+             classpath. Single @AutoService(Handler.class) declaration stays the one source of truth. -->
+        <dependency>
+            <groupId>com.google.auto.service</groupId>
+            <artifactId>auto-service-annotations</artifactId>
+            <version>${auto.service.version}</version>
+            <scope>provided</scope>
+        </dependency>
+
+
+        <!-- JUnit 5 (Jupiter) + AssertJ: the unit-test stack for the LoggableHandler field-injection oracle.
+             Versions mirror the sibling modules' convention (kekrop-engine et al.). -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-engine</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>3.27.7</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Run Google Auto Service's annotation processor at compile time so the single
+                 @AutoService(Handler.class) on LoggableHandler materializes
+                 META-INF/services/org.kekrop.engine.Handler, making the handler ServiceLoader-discoverable
+                 by the plugin. Modern JDKs (23+) no longer run classpath-only processors implicitly, so the
+                 processor MUST be requested explicitly via annotationProcessorPaths. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>com.google.auto.service</groupId>
+                            <artifactId>auto-service</artifactId>
+                            <version>${auto.service.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+
+        </plugins>
+    </build>
+
+</project>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Acceptance sandbox for the release-action extension point's own
+         "zero contributed actions" oracle. A tiny standalone project (NOT a reactor sibling of the
+         framework build), compiled by a real Maven via maven-invoker. It declares NO dependency at all, so
+         the plugin's own HandlerLayerBuilder discovers no handler descriptor and ReleaseActionLoader finds
+         no org.kekrop.engine.ReleaseAction registered anywhere on the resulting (empty) handler layer.
+         verify.groovy asserts 'kekrop:seal-schema-changes' still succeeds and writes nothing. -->
+
+    <groupId>org.kekrop.it</groupId>
+    <artifactId>seal-schema-changes-no-actions</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <build>
+        <plugins>
+            <!-- Declared with NO <dependencies> and NO <executions>: 'seal-schema-changes' is invoked
+                 directly by goal name (invoker.properties), never bound to any lifecycle phase. Declaring
+                 the plugin here only pins its version for the direct CLI goal invocation below. -->
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>@project.version@</version>
+            </plugin>
+        </plugins>
+    </build>
+</project>

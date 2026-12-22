@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Schema-evolution STRICT-mode end-to-end oracle - three independent,
+         no-pre-sealed-history scenarios that need only a live PostgreSQL, never an offline seal step:
+
+         1. Fresh database -> baseline (SeEvoBaselineWidget): current.yaml carries a rename-column entry
+            naming a column that does not exist yet - if baseline genuinely ran it as real SQL, the open
+            would fail; baseline instead only RECORDS it as already applied, so
+            the open succeeds.
+         2. A divergent database refused with no data touched (SeEvoDivergentAccount): a NOT NULL user
+            column with no covering entry and no seed is destructive in STRICT - open(...)
+            refuses the WHOLE plan before any DDL runs.
+         3. A populated table gaining a framework-owned column opens in STRICT with no entry
+            (SeEvoLegacyMember, the externalId flag and the createdAt/updatedAt flags): the
+            framework-owned exemption applies regardless of mode. -->
+
+    <groupId>org.kekrop.it</groupId>
+    <artifactId>schema-evolution-strict-mode-app</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-postgres</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+            <version>26.0.2</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-engine</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>3.27.7</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>@project.version@</version>
+                <executions>
+                    <execution>
+                        <id>kekrop-generate</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <version>3.5.2</version>
+                <configuration>
+                    <forkCount>1</forkCount>
+                    <reuseForks>true</reuseForks>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

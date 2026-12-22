@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.kekrop.framework</groupId>
+        <artifactId>kekrop-framework</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>kekrop-database-testkit</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Kekrop Database Testkit</name>
+    <description>JUnit 5 helper for tests against a real PostgreSQL: each test gets a clean schema and an open Kekrop database as a parameter.</description>
+    <url>https://github.com/kekrop-lab/kekrop-framework-java/tree/master/kekrop-database-testkit</url>
+
+    <!-- The database feature's PUBLISHED test-support artifact
+         (DATABASE-TESTKIT-STRUCTURE-1): connection-settings resolution, the PostgreSQL schema
+         reset, and the JUnit 5 extension that opens a KekropDatabase for a test — the scaffolding an
+         external consumer currently has no option but to hand-copy out of kekrop-database-it.
+
+         PUBLISHED, deliberately — note what is ABSENT here: unlike kekrop-database-it and
+         kekrop-database-e2e, this module sets NO maven.install.skip / maven.deploy.skip, so the tag
+         `publish` job picks it up with no new publishing wiring at all (project_params.md,
+         "Publication channels"). That is the whole point of the module existing: an artifact a consumer
+         can actually depend on. It is an ordinary `jar` with src/main/java, not a test-jar of
+         kekrop-database-it — a test-jar does not carry its own dependency closure to consumers. -->
+
+    <dependencies>
+        <!-- The module's actual subject, at compile scope: the testkit builds a KekropDatabaseConfig and
+             calls KekropDatabase.open(...). kekrop-database (the annotation/contract api module) arrives
+             transitively through it. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-core</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- Test scope only: KekropDatabase.open resolves a Dialect before it connects, so the fixture's own
+             connect-retry tests (a fake JDBC driver, no database) reach the per-test connect only with one
+             on the classpath. Never leaks to a consumer. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-postgres</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- JUnit 5 API at `provided`: the consumer brings its own JUnit version
+             and none is imposed on it. `provided` is on this module's own compile AND test classpath, so
+             the extension compiles here and this module's own unit tests run against the same API, while
+             never leaking a JUnit version into a consumer's dependency tree. -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <version>5.12.0</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- Compile-time nullability contracts only, never a runtime dependency (the reactor-wide
+             convention: kekrop-lifecycle, kekrop-database-core, kekrop-api's siblings). -->
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+            <version>26.0.2</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- Testcontainers at `provided`: the self-starting mode's
+             implementation compiles against the real API here, and NOTHING of it reaches a consumer -
+             `provided` is not transitive, so a project that does not want Testcontainers does not get
+             it, and mode 2 is then simply unavailable there rather than broken. Detection is a classpath
+             probe (TestcontainersDatabaseProvider.PROBE_CLASS), never a hard dependency, and every
+             Testcontainers type in this module is confined to the single class TestcontainersPostgres so
+             that absence never surfaces as a NoClassDefFoundError from an availability check.
+
+             Its ABSENCE is a tested state, not an argued one: the `without-testcontainers` surefire
+             execution below runs the selection rule and the fail-fast with these artifacts excluded from
+             the test classpath - the state most consumers will actually be in.
+
+             `postgresql` (not core `testcontainers`) is what carries PostgreSQLContainer; core arrives
+             transitively. No JDBC driver is added alongside it, for the same reason the block below
+             states: Testcontainers needs one at RUNTIME for its readiness wait, and the consumer's own
+             dialect module is what supplies it. That is why no committed test in this module starts a
+             real container - see the module doc's "Testing" section for the CI oracle. -->
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>1.21.4</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- Test-only, for this module's own surefire run; never seen by a consumer. The extension's
+             own JUnit lifecycle needs a live PostgreSQL and is exercised by the sibling migration Task
+             instead, so what runs here is the database-free half: settings
+             resolution, the fail-fast message and the builder's validation. -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-engine</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>3.27.7</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- And what is deliberately NOT above: NO PostgreSQL JDBC driver dependency of its own. A consumer of this testkit already has a dialect
+             module (kekrop-database-postgres, which owns the driver) on its test classpath, exactly as
+             kekrop-database-e2e's sandbox proves for the runtime path; pinning a driver version here
+             would silently override the consumer's own. The schema reset therefore goes through
+             java.sql.DriverManager against whatever driver the consumer supplies. -->
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- TWO surefire runs, because this module has two classpaths worth testing.
+                 Testcontainers is optional here, so "Testcontainers is absent" is not
+                 an edge case - it is the state every consumer that never asked for it is in, on every
+                 run. Proving that state by argument (the provider names no Testcontainers type, so
+                 nothing can load) is exactly the kind of claim this project does not accept about its own
+                 gates, so the build measures it instead:
+
+                   * `default-test`   - the ordinary run, Testcontainers present, everything except the
+                                        absent-classpath suite;
+                   * `without-testcontainers` - the same JVM with org.testcontainers:* stripped OFF the
+                                        test classpath, running only that suite: the classpath probe must
+                                        answer false, the fail-fast must still name both remedies, and
+                                        mode 1 must still serve - all without a NoClassDefFoundError.
+
+                 classpathDependencyExcludes is why this is one `mvn verify` rather than a second build a
+                 human has to remember to run. ALL FOUR artifacts this module pulls in are listed -
+                 `postgresql` -> `jdbc` -> `database-commons` -> `testcontainers`, every hop compile-scoped
+                 - because the list is matched element by element on groupId:artifactId, never
+                 transitively. Naming only the two ends would leave `jdbc` and `database-commons` on the
+                 classpath, i.e. this execution would run against the half-removed library it exists to
+                 rule out, and a future reference from this module to a type in either one would pass here
+                 and fail at a consumer who has none of the four.
+
+                 TWO CHECKS GUARD THIS LIST, and they catch different mistakes - neither one alone is the
+                 safety net an earlier version of this comment claimed (measured
+                 rather than argued):
+
+                   * the PER-CLASS MAP in TestkitWithoutTestcontainersTest probes one named class per
+                     artifact named here. It catches a NAMED artifact whose two entries disagree - added
+                     to the map but not to this list. It cannot catch what nobody wrote down;
+                   * the LIST-FREE READER (noArtifactOfTheTestcontainersGroupSurvivesOnTheClasspath, with
+                     its isTheRealTestClasspath() precondition, and its mirror in the other execution)
+                     asks the running JVM what is on its classpath and refuses any org.testcontainers
+                     entry. It catches the case the map structurally cannot: a NEW module of the group
+                     arriving TRANSITIVELY on a version bump, written into neither list because nobody
+                     writes anything. Measured: removing `database-commons` from both lists left the map
+                     test green and turned only this one red.
+
+                 So: adding a fifth org.testcontainers artifact deliberately means an entry here (and, to
+                 keep the named-artifact diagnostics precise, in the map); forgetting the list entirely is
+                 what the reader catches, naming the surviving jar. Together they cover "a name is in one
+                 list only" and "no name was written at all" - and nothing here claims more than that. -->
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.2</version>
+                <executions>
+                    <execution>
+                        <id>default-test</id>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <excludes>
+                                <exclude>**/TestkitWithoutTestcontainersTest.java</exclude>
+                            </excludes>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>without-testcontainers</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <!-- <test>, not <includes>, and that difference is load-bearing: surefire's
+                                 `test` parameter overrides includes/excludes, so a developer running
+                                 `mvn -Dtest=SomeTest test` (this project's own single-test recipe) would
+                                 otherwise drag that unrelated test into THIS execution's stripped
+                                 classpath and watch it fail for a reason that has nothing to do with it.
+                                 An explicit <test> in the POM wins over the -D property, which pins this
+                                 execution to its one suite whatever the command line says.
+
+                                 The one combination that still does not work is `-Dtest` naming this
+                                 suite itself: the default execution would then run it with Testcontainers
+                                 present, where every assertion in it is false by design. Run the module's
+                                 tests without -Dtest for that one. -->
+                            <test>TestkitWithoutTestcontainersTest</test>
+                            <classpathDependencyExcludes>
+                                <classpathDependencyExclude>org.testcontainers:postgresql</classpathDependencyExclude>
+                                <classpathDependencyExclude>org.testcontainers:jdbc</classpathDependencyExclude>
+                                <classpathDependencyExclude>org.testcontainers:database-commons</classpathDependencyExclude>
+                                <classpathDependencyExclude>org.testcontainers:testcontainers</classpathDependencyExclude>
+                            </classpathDependencyExcludes>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

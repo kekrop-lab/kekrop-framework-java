@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.kekrop.it.loader</groupId>
+        <artifactId>loader-app</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <!-- The runtime module-lifecycle e2e oracle: a two-module application, started by
+         KekropLifecycle.start(...), against a real PostgreSQL. Depends on consumer-module (the
+         consumer-shaped KekropModule, a sibling reactor child, resolved by ordinary Maven reactor
+         dependency ordering — built before this module) and kekrop-database-postgres (brings
+         kekrop-database-core's own KekropDatabaseModule, already ServiceLoader-registered by that
+         module itself, plus the PostgresDialect auto-selection and the real JDBC driver).
+
+         This module also has a first @Table entity (MetricsProbe) and a
+         kekrop-maven-plugin codegen execution (mirroring sample-app's own wiring, below) — needed so
+         MetricsEndpointIT can drive real insert/update/select/delete calls through CrudExecutor and
+         observe the resulting db.client.operations timing over /metrics; every OTHER *IT in this module
+         still needs no codegen of its own, this addition is purely additive. -->
+
+    <artifactId>app</artifactId>
+    <packaging>jar</packaging>
+
+    <dependencies>
+        <!-- The consumer-shaped module under test, a sibling reactor child. -->
+        <dependency>
+            <groupId>org.kekrop.it.loader</groupId>
+            <artifactId>consumer-module</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- KekropLifecycle/KekropLifecycleHandle/KekropModuleRegistry/KekropModuleLoader — declared
+             directly rather than relying on the transitive edge through kekrop-database-core below
+             (this rig's own convention: never rely on incidental transitivity for a type the test code
+             references directly). -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-lifecycle</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+        <!-- Brings KekropDatabase/KekropDatabaseConfig/KekropDatabaseModule (transitively, via
+             kekrop-database-core) AND KekropDatabaseException (via kekrop-database), plus the
+             PostgresDialect ServiceLoader registration this sandbox auto-selects at open(...) time and
+             the real PostgreSQL JDBC driver (kekrop-database-postgres owns the driver dependency,
+             runtime-scoped) — same precedent as sample-app/entity-module. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-postgres</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+        <!-- This rig's app has kekrop-monitor as a RUNTIME dependency (never
+             test-scope) — the loader-started app must discover and run KekropMonitorModule through
+             ServiceLoader exactly the way a real consumer application would, so its health/readiness
+             service port is actually part of what KekropLifecycle.start(...) brings up here, not merely
+             linked onto the test classpath. Brings KekropMonitorModule/KekropMonitorConfig transitively
+             (kekrop-monitor depends only on kekrop-lifecycle, already declared below). -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-monitor</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+        <!-- The light api MetricsProbe.java (this module's own @Table entity) references
+             @org.kekrop.database.Table/@Attribute and implements KekropEntity — mirrors sample-app's own
+             identical dependency. kekrop-database-postgres above brings kekrop-database-core in
+             transitively but never kekrop-database itself, so this edge is required, not incidental. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+            <version>26.0.2</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-engine</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>3.27.7</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Real TableHandler codegen over MetricsProbe.java, same wiring as sample-app's
+                 own kekrop-generate execution (that module's own pom.xml comment explains the
+                 auto-resolved-handler-descriptor mechanism — kekrop-database ships its own
+                 META-INF/kekrop/handler.properties so no manual plugin <dependencies>
+                 wiring is needed here either). Bound to process-classes, before the module's own test
+                 compile/failsafe run below. -->
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>@project.version@</version>
+                <executions>
+                    <execution>
+                        <id>kekrop-generate</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                    </execution>
+                    <!-- The config-example goal's own end-to-end proof
+                         (see kekrop-maven-plugin/src/it/properties-example for its own multi-module
+                         oracle). This app's runtime classpath declares exactly two config-key
+                         descriptors - kekrop-database-core's database.* and kekrop-monitor's
+                         monitor.*, the latter thanks to the runtime dependency below -
+                         so target/kekrop.properties.example is ConfigExampleFileIT's own fixture,
+                         asserted to carry exactly those keys and no other module's. -->
+                    <execution>
+                        <id>kekrop-config-example</id>
+                        <goals>
+                            <goal>config-example</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- maven-failsafe-plugin: this module's own oracle, same config as every other sandbox in
+                 this rig. forkCount=1 + reuseForks=true: every IT here shares one physical database and
+                 one JVM, so LoaderConsumerModule's static hooks are reset in an @BeforeEach in every
+                 *IT class here. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <version>3.5.2</version>
+                <configuration>
+                    <forkCount>1</forkCount>
+                    <reuseForks>true</reuseForks>
+                    <!-- ConfigStartupLogIT's own proof that the startup
+                         effective-settings log resolves a key from the ENVIRONMENT, against a real
+                         classpath - src/test/resources/kekrop.properties covers the FILE step, and
+                         every other declared key covers DEFAULT. Purely informational: no *IT in this
+                         module ever falls back to KekropConfigSource for KekropDatabaseConfig (every
+                         one supplies its own via the registry directly, see LoaderAppDatabaseConfigs),
+                         so this changes nothing about the real pool size any test actually opens. -->
+                    <environmentVariables>
+                        <DATABASE_POOL_SIZE>7</DATABASE_POOL_SIZE>
+                    </environmentVariables>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- This standalone sandbox project is NOT part of the framework's own reactor, so it does
+                 not inherit the root pom's pluginManagement -Xlint:all/-Werror bar automatically —
+                 declared explicitly here so the "zero compiler warnings under -Xlint:all +
+                 -Werror" bar is actually enforced, not merely assumed clean. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+                <configuration>
+                    <compilerArgs>
+                        <arg>-Xlint:all,-processing</arg>
+                        <arg>-Werror</arg>
+                    </compilerArgs>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

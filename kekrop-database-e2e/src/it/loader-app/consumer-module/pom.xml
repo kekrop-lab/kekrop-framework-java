@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.kekrop.it.loader</groupId>
+        <artifactId>loader-app</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <!-- The consumer-shaped KekropModule: a genuinely SEPARATE Maven module and
+         artifact from every kekrop-* framework module, declaring after() against the framework's own
+         KekropDatabaseModule and registered purely via its own
+         src/main/resources/META-INF/services/org.kekrop.lifecycle.KekropModule entry — no framework
+         registration list edited, no framework class aware this module exists. No test sources of its
+         own: app's own *IT suite is the oracle for the whole loader chain. -->
+
+    <artifactId>consumer-module</artifactId>
+    <packaging>jar</packaging>
+
+    <dependencies>
+        <!-- The runtime module lifecycle SPI itself: KekropModule/KekropModuleRegistry. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-lifecycle</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+        <!-- KekropDatabaseModule, the after() target (named by class, so this
+             module must actually depend on the class it orders itself against), plus KekropDatabase
+             (used by init() to observe whether the database is already open). -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-core</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+        <!-- KekropDatabaseException, thrown by KekropDatabase.get() before any database is open — read
+             directly rather than caught as a bare RuntimeException, so a genuinely different failure
+             from init() is never silently swallowed as "not open yet". -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+            <version>26.0.2</version>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- This standalone sandbox project is NOT part of the framework's own reactor, so it does
+                 not inherit the root pom's pluginManagement -Xlint:all/-Werror bar automatically —
+                 declared explicitly here so the "zero compiler warnings under -Xlint:all +
+                 -Werror" bar is actually enforced, not merely assumed clean. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+                <configuration>
+                    <compilerArgs>
+                        <arg>-Xlint:all,-processing</arg>
+                        <arg>-Werror</arg>
+                    </compilerArgs>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

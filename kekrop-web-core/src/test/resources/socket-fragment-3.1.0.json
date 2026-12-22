@@ -1,0 +1,71 @@
+{
+  "channels": {
+    "com.example.ChatSocket": {
+      "address": "/chat/{roomId}",
+      "description": "a chat room socket",
+      "parameters": {
+        "roomId": {"description": "the room"}
+      },
+      "messages": {
+        "in:say": {"$ref": "#/components/messages/in:say"},
+        "out:onMessage(\"say\"):sender": {"$ref": "#/components/messages/out:onMessage(\"say\"):sender"},
+        "SocketError": {"$ref": "#/components/messages/SocketError"}
+      }
+    }
+  },
+  "operations": {
+    "com.example.ChatSocket:receive": {
+      "action": "receive",
+      "tags": [{"name": "ChatSocket", "description": "a chat room socket"}],
+      "channel": {"$ref": "#/channels/com.example.ChatSocket"},
+      "description": "Messages this socket receives from a connected client. Convention, not part of any declared payload schema below: every message's own JSON object must additionally carry a top-level \"type\" field naming the @OnMessage label it targets — read once, before the rest of the object is parsed against that label's own payload schema.",
+      "messages": [{"$ref": "#/channels/com.example.ChatSocket/messages/in:say"}]
+    },
+    "com.example.ChatSocket:send": {
+      "action": "send",
+      "tags": [{"name": "ChatSocket", "description": "a chat room socket"}],
+      "channel": {"$ref": "#/channels/com.example.ChatSocket"},
+      "description": "Messages this socket sends to a connected client.",
+      "messages": [
+        {"$ref": "#/channels/com.example.ChatSocket/messages/out:onMessage(\"say\"):sender"},
+        {"$ref": "#/channels/com.example.ChatSocket/messages/SocketError"}
+      ]
+    }
+  },
+  "components": {
+    "schemas": {
+      "com.example.ChatMessage": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]}
+    },
+    "messages": {
+      "in:say": {
+        "name": "say",
+        "summary": "The incoming JSON object's own \"type\" field must equal \"say\" for this message to reach its declared @OnMessage callback(s).",
+        "payload": {"$ref": "#/components/schemas/com.example.ChatMessage"}
+      },
+      "out:onMessage(\"say\"):sender": {
+        "summary": "Sent to the sender on onMessage(\"say\").",
+        "payload": {"$ref": "#/components/schemas/com.example.ChatMessage"}
+      },
+      "SocketError": {
+        "name": "error",
+        "summary": "The runtime's own fixed error shape: sent to the sender, connection never closed, whenever a handler throws, an unrecognized \"type\" label arrives, the incoming message is not parseable JSON, or an incoming message has a missing required member — \"type\" is always the literal \"error\", never one of this socket's own declared labels. \"reason\" is OPTIONAL: it is populated from the thrown exception's own getMessage(), which is legitimately null for many exceptions, and KekropJson's NON_NULL inclusion then omits the key entirely rather than sending it as null — a client MUST NOT assume \"reason\" is always present. Only the missing-required-member case additionally carries \"errors\".",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "type": {"type": "string", "const": "error"},
+            "reason": {"type": "string"},
+            "errors": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {"code": {"type": "string"}, "field": {"type": "string"}},
+                "required": ["code", "field"]
+              }
+            }
+          },
+          "required": ["type"]
+        }
+      }
+    }
+  }
+}

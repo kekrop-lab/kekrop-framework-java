@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.kekrop.it.web.multi</groupId>
+        <artifactId>multi-module-app</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <!-- shape — the actual regression oracle: an ASSEMBLY module depending on
+         BOTH controller modules, mirroring the reporting consumer's own assembly-module shape
+         (kekrop-database-e2e's own app/AppAssemblyIT). Neither controller module's own build proves
+         anything about the combined case - this module's own *IT suite is the only place in this
+         sandbox that starts a KekropWeb server against the COMBINED classpath both modules' generated
+         registrars actually ship on. Declares no route of its own and runs no kekrop-maven-plugin
+         execution - there is nothing here for the plugin to generate. -->
+
+    <artifactId>app</artifactId>
+    <packaging>jar</packaging>
+
+    <dependencies>
+        <!-- The two controller modules under test, both sibling reactor children, resolved by ordinary
+             Maven reactor dependency ordering (built and woven BEFORE this module). -->
+        <dependency>
+            <groupId>org.kekrop.it.web.multi</groupId>
+            <artifactId>controller-a</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.it.web.multi</groupId>
+            <artifactId>controller-b</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- The Jetty/Jackson runtime this module's own *IT suite starts KekropWeb through directly. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-web-core</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+            <version>26.0.2</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-engine</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>3.27.7</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <version>3.5.2</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

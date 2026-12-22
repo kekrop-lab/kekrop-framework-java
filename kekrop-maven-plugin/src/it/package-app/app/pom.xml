@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- The 'application' half of the package-app sandbox: applies kekrop-maven-plugin's 'package-app'
+         goal with its own main class. Depends on lib-a/lib-b (the same-named META-INF resource fixture),
+         dup-a/dup-b (the lib/ file-naming-collision fixture) and kekrop-lifecycle directly (App itself
+         calls KekropModuleLoader/KekropConfigDescriptorReader). verify.groovy builds this module, then
+         runs 'java -jar' against its own target/app/ output and asserts the printed discovery output, the
+         manifest, and the lib/ file set. -->
+
+    <groupId>org.kekrop.it</groupId>
+    <artifactId>package-app-app</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.kekrop.it</groupId>
+            <artifactId>package-app-lib-a</artifactId>
+            <version>1.0-SNAPSHOT</version>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.it</groupId>
+            <artifactId>package-app-lib-b</artifactId>
+            <version>1.0-SNAPSHOT</version>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.it.dupgroupone</groupId>
+            <artifactId>package-app-shared</artifactId>
+            <version>1.0-SNAPSHOT</version>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.it.dupgrouptwo</groupId>
+            <artifactId>package-app-shared</artifactId>
+            <version>1.0-SNAPSHOT</version>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-lifecycle</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+        <!-- Three scopes the design names explicitly as excluded from lib/
+             ("never provided, test, or system") but the original acceptance sandbox never exercised.
+             verify.groovy asserts none of the three artifactIds below appear anywhere under lib/. -->
+        <dependency>
+            <groupId>org.kekrop.it</groupId>
+            <artifactId>package-app-excluded-provided</artifactId>
+            <version>1.0-SNAPSHOT</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.it</groupId>
+            <artifactId>package-app-excluded-test</artifactId>
+            <version>1.0-SNAPSHOT</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <!-- 'system' scope needs no reactor module: systemPath names an already-existing jar directly.
+                 jrt-fs.jar (the JDK's own NIO 'jrt:' filesystem provider) ships in every JDK 9+ distribution,
+                 so this path is stable across whatever JDK actually runs the build. -->
+            <groupId>org.kekrop.it</groupId>
+            <artifactId>package-app-excluded-system</artifactId>
+            <version>1.0-SNAPSHOT</version>
+            <scope>system</scope>
+            <systemPath>${java.home}/lib/jrt-fs.jar</systemPath>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>@project.version@</version>
+                <executions>
+                    <execution>
+                        <id>kekrop-package-app</id>
+                        <!-- The Mojo's defaultPhase is package; bind explicitly for clarity. -->
+                        <goals>
+                            <goal>package-app</goal>
+                        </goals>
+                        <configuration>
+                            <mainClass>org.kekrop.it.packageapp.App</mainClass>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

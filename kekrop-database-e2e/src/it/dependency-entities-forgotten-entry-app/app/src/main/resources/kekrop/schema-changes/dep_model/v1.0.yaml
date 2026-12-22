@@ -1,0 +1,10 @@
+after: []
+checksum: 3df6054087c9336c6bb71fe1800d3411521773f0e0544d97ae6256eb07826e89
+snapshot:
+  kekrop_dep_gadget:
+    columns:
+    - {name: status, type: STRING, length: 40, precision: -1, scale: -1, notNull: true}
+    - {name: version, type: LONG, length: -1, precision: -1, scale: -1, notNull: false}
+    indexes: []
+    foreignKeys: []
+entries: []

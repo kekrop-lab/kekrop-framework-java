@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.kekrop.framework</groupId>
+        <artifactId>kekrop-framework</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>kekrop-sample</artifactId>
+    <packaging>jar</packaging>
+
+    <!-- The LIGHT half of the sample feature pair (mirrors the FRAMEWORK-PAIRS-1 kekrop-<feature> lib). It
+         owns the @Sample trigger annotation and the handler descriptor pointing at its sibling handler,
+         and is the single dependency the acceptance sandbox declares. Like its handler sibling it is a
+         kind::chore test-support artifact, NOT a framework module in the architecture map (no per-module doc).
+
+         Load-bearing: this artifact ships into the app, so it MUST NOT depend on kekrop-engine/bytecode/model —
+         only the annotation itself (and jetbrains annotations for @NotNull-style contracts, unused here). The
+         build-time-only kekrop-sample-handler is reached purely as DATA through the descriptor, never as a
+         Maven <dependency> edge, so codegen can never leak onto the app runtime classpath. -->
+
+    <properties>
+        <!-- Test-support artifact, not a framework module: never deployed to the registry,
+             but still installed to ~/.m2 since the src/it acceptance sandboxes resolve it from there. -->
+        <maven.deploy.skip>true</maven.deploy.skip>
+        <!-- Never published (above), so out of the OWASP Dependency-Check scan scope (project_params.md §4's "every published framework artifact"). Read directly by
+             AggregateMojo's own per-project skip check - no plugin binding needed here either. -->
+        <dependency-check.skip>true</dependency-check.skip>
+    </properties>
+
+    <dependencies>
+        <!-- @org.jetbrains.annotations is compile-time-only tooling; it does not pull in any codegen. Kept
+             for parity with the sibling modules even though @Sample carries no nullability annotations. -->
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+            <version>26.0.2</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Pin the encoding for filtered *.properties resources to UTF-8. The propertiesEncoding
+                 parameter has no user-property binding, so it must be set as plugin configuration (not a
+                 -D property); when unset, maven-resources-plugin emits the "filtered properties files
+                 encoding not set" INFO warning. UTF-8 matches project.build.sourceEncoding. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <version>3.3.1</version>
+                <configuration>
+                    <propertiesEncoding>UTF-8</propertiesEncoding>
+                </configuration>
+            </plugin>
+        </plugins>
+        <resources>
+            <!-- Descriptor contract: the version in META-INF/kekrop/handler.properties is stamped by
+                 the build from ${project.version}, never hand-typed. Filtering is scoped to META-INF/kekrop/**
+                 so only the descriptor is interpolated; every other resource is copied verbatim. -->
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+                <includes>
+                    <include>META-INF/kekrop/**</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>false</filtering>
+                <excludes>
+                    <exclude>META-INF/kekrop/**</exclude>
+                </excludes>
+            </resource>
+        </resources>
+    </build>
+
+</project>

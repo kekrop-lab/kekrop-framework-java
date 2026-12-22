@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Acceptance sandbox for the release-action extension point's own
+         "discovers and runs a contributed action" oracle. A tiny standalone project (NOT a reactor sibling
+         of the framework build), compiled by a real Maven via maven-invoker. It declares ONLY
+         kekrop-database-core (which brings the light kekrop-database transitively) as a dependency; the
+         plugin auto-resolves kekrop-database-handler off kekrop-database's own descriptor (the identical
+         auto-resolution single-dependency already proves for kekrop-sample), which contributes the ONE real
+         org.kekrop.engine.ReleaseAction this release ships (SchemaChangesSealAction). kekrop-database-core
+         is needed here (unlike single-dependency's bare kekrop-sample) because the schema-changes codegen bakes a
+         ChangeLogRegistrar that links against ChangeLogRegistry, which lives in kekrop-database-core, never
+         the light api module alone. The project carries no @Table entity at all - Handler#runComplete
+         fires for every discovered handler regardless of whether it was ever dispatched against a class
+         this run, so ForgottenEntryOracle still writes the (empty) structured current-model artifact
+         'generate' needs.
+
+         'version' is deliberately a real, non-SNAPSHOT value: SchemaChangesSealer refuses to seal a
+         -SNAPSHOT project version, and this sandbox's whole point is a real seal. -->
+
+    <groupId>org.kekrop.it</groupId>
+    <artifactId>seal-schema-changes-database</artifactId>
+    <version>1.0.0</version>
+    <packaging>jar</packaging>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <!-- The ONLY declared dependency: kekrop-database-core brings the light kekrop-database
+             transitively, whose descriptor the plugin auto-resolves kekrop-database-handler off. No
+             handler is declared anywhere in this POM. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-core</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>@project.version@</version>
+                <!-- 'generate' is bound to its own default phase (process-classes) so the invoker's
+                     'process-classes' goal below produces the structured current-model artifact
+                     'seal-schema-changes' reads back. NO plugin <dependencies>: the handler is
+                     auto-resolved off kekrop-database's descriptor, never wired by hand. -->
+                <executions>
+                    <execution>
+                        <id>kekrop-generate</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

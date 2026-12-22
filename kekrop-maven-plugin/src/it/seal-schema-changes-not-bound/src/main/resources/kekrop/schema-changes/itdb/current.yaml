@@ -1,0 +1,5 @@
+[]
+# QA: this comment must survive an ordinary 'mvn verify' byte-for-byte. If
+# 'kekrop:seal-schema-changes' were ever wrongly bound to a lifecycle phase, this file would be rewritten
+# to the emptied '[]' form (SchemaChangesSealer's own EMPTY_CURRENT_YAML constant) and this comment would
+# be gone.

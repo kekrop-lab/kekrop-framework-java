@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.kekrop.framework</groupId>
+        <artifactId>kekrop-framework</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>kekrop-database-e2e</artifactId>
+    <packaging>jar</packaging>
+
+    <!-- The database-controller feature's standing end-to-end oracle.
+         Activated ONLY by the root-pom 'database-e2e' profile (off by
+         default) — a plain 'mvn verify' never builds this module. No production code of its own (no
+         src/main, no src/test/java at this module's own root): the real content is the src/it
+         maven-invoker acceptance sandbox below. Never a release artifact - see
+         maven.install.skip/maven.deploy.skip below, same convention as kekrop-database-it. -->
+
+    <properties>
+        <maven.install.skip>true</maven.install.skip>
+        <maven.deploy.skip>true</maven.deploy.skip>
+        <!-- Never published (above), so out of the OWASP Dependency-Check scan scope (project_params.md §4's "every published framework artifact"). Read directly by
+             AggregateMojo's own per-project skip check - no plugin binding needed here either. -->
+        <dependency-check.skip>true</dependency-check.skip>
+        <!-- maven-invoker-plugin: drives the src/it acceptance sandbox against a real Maven build
+             (precedent: kekrop-maven-plugin/pom.xml). Same version pin as that module. -->
+        <maven.invoker.plugin.version>3.9.0</maven.invoker.plugin.version>
+        <!-- Interprets the verify.groovy post-build hooks; same pin as kekrop-maven-plugin. -->
+        <groovy.version>4.0.29</groovy.version>
+    </properties>
+
+    <dependencies>
+        <!-- Test-scope reactor edges — this module has no compile dependencies of
+             its own; these six exist ONLY to (a) make '-am' build/order every artifact the sandbox
+             below needs and (b) let the invoker 'install' execution's own dependency walk see them.
+             None of the six ship anywhere: this module produces no runtime artifact
+             (maven.install.skip/maven.deploy.skip above). -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-maven-plugin</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-handler</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-core</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-postgres</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- The loader-app sandbox's own 'app' module now runs kekrop-monitor
+             as a RUNTIME dependency (health/readiness on the lifecycle-started app) — this edge exists
+             for the identical two reasons as its five siblings above, never because this module itself
+             uses kekrop-monitor. kekrop-lifecycle (kekrop-monitor's own sole compile dependency) needs
+             no edge/extraArtifact of its own: it already arrives transitively through
+             kekrop-database-core's own compile dependency on it, resolved WITH its transitive closure
+             in runtime scope (see the extraArtifacts comment below). -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-monitor</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- The sandboxes depend on kekrop-lifecycle, directly or through another framework artifact, and so reach the
+             descriptor of kekrop-logger: the plugin resolves kekrop-logger-handler
+             from the isolated IT repo, and this edge orders it before this module and lets 'install' seed it. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-logger-handler</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Acceptance harness, same mechanism as kekrop-maven-plugin's
+                 block: 'install' seeds an ISOLATED local repo (target/it-repo) with this project, its
+                 parents and its reactor dependencies, THEN 'run' invokes a real Maven over
+                 src/it/sample-app against that isolated repo. Unlike kekrop-maven-plugin there is no postBuildHookScript
+                 (verify.groovy): the sample-app's OWN maven-failsafe *IT suites (bound to its own
+                 integration-test/verify phases) ARE the oracle, so running the sandbox to 'verify' is
+                 the whole check — no separate post-build assertion script is needed.
+
+                 <goals> is deliberately UNSET here: the sandbox's own src/it/sample-app/invoker.properties
+                 carries 'invoker.goals = verify', which InvokerProperties applies per-project and takes
+                 precedence over any pom-configured default (the plugin's own hardcoded fallback,
+                 absent any override, is 'package') - so the sandbox always runs to 'verify', never
+                 needing a pom-level override here.
+
+                 extraArtifacts: every reactor artifact the sandbox transitively needs THAT THIS
+                 MODULE'S OWN test-scope-only dependency edges above are structurally unable to seed
+                 (the invoker 'install' goal walks the enclosing project's own dependency tree the same
+                 way 'mvn install' would, which does not follow test-scope edges - precedent:
+                 kekrop-maven-plugin/pom.xml needed the same explicit re-listing for its own test-scope
+                 sample/sample-handler/broken-sample edges). Every entry here is resolved WITH its own
+                 transitive dependencies in runtime scope (maven-invoker-plugin's own documented
+                 extraArtifacts contract), so listing kekrop-maven-plugin and kekrop-database-handler
+                 also seeds their own kekrop-engine/kekrop-model/kekrop-bytecode/kekrop-api transitive closure
+                 - and, because kekrop-database-postgres owns the driver dependency
+                 (runtime-scoped), also seeds org.postgresql:postgresql transitively through
+                 kekrop-database-postgres's own installed pom. The driver is an ordinary Central artifact
+                 (not a reactor member), so it still resolves normally from Maven Central and needs no
+                 extraArtifact entry of its own. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-invoker-plugin</artifactId>
+                <version>${maven.invoker.plugin.version}</version>
+                <dependencies>
+                    <!-- Groovy: interprets the verify.groovy post-build hooks. Without it (and without the
+                         postBuildHookScript below) a verify.groovy in src/it is never run. -->
+                    <dependency>
+                        <groupId>org.apache.groovy</groupId>
+                        <artifactId>groovy</artifactId>
+                        <version>${groovy.version}</version>
+                    </dependency>
+                </dependencies>
+                <configuration>
+                    <projectsDirectory>src/it</projectsDirectory>
+                    <postBuildHookScript>verify</postBuildHookScript>
+                    <cloneProjectsTo>${project.build.directory}/it</cloneProjectsTo>
+                    <localRepositoryPath>${project.build.directory}/it-repo</localRepositoryPath>
+                    <streamLogs>true</streamLogs>
+                    <extraArtifacts>
+                        <extraArtifact>org.kekrop.framework:kekrop-logger-handler:${project.version}</extraArtifact>
+                        <extraArtifact>org.kekrop.framework:kekrop-database:${project.version}</extraArtifact>
+                        <extraArtifact>org.kekrop.framework:kekrop-database-core:${project.version}</extraArtifact>
+                        <extraArtifact>org.kekrop.framework:kekrop-database-postgres:${project.version}</extraArtifact>
+                        <extraArtifact>org.kekrop.framework:kekrop-database-handler:${project.version}</extraArtifact>
+                        <extraArtifact>org.kekrop.framework:kekrop-maven-plugin:${project.version}:maven-plugin</extraArtifact>
+                        <!-- Seeds kekrop-monitor itself into the isolated target/it-repo for
+                             loader-app/app's own runtime dependency on it (see the test-scope edge
+                             above for why this entry is needed at all). -->
+                        <extraArtifact>org.kekrop.framework:kekrop-monitor:${project.version}</extraArtifact>
+                    </extraArtifacts>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>acceptance</id>
+                        <goals>
+                            <goal>install</goal>
+                            <goal>run</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

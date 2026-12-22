@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Acceptance sandbox of the root README's first example. A tiny standalone project (NOT a reactor sibling of
+         the framework build) compiled by a real Maven via maven-invoker. Its sources (Book, BookRoutes, Main), its
+         kekrop.properties and every kekrop line of this POM that the README's "How to connect" shows are copies
+         of the README text: build-support/CheckReadmes.java fails the build when they differ, so the example
+         cannot rot. Only the README's version number is replaced by the build's version; the test dependencies
+         and the failsafe plugin below are the sandbox's own. -->
+
+    <groupId>com.example</groupId>
+    <artifactId>bookshop</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <properties>
+        <maven.compiler.release>25</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <kekrop.version>@project.version@</kekrop.version>
+    </properties>
+
+    <dependencies>
+        <!-- One dependency per feature; see the table below. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-web-core</artifactId>
+            <version>${kekrop.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-postgres</artifactId>
+            <version>${kekrop.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+            <version>26.0.2</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- Test only: a real PostgreSQL (the KEKROP_IT_* variables, or a container the testkit starts itself). -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-testkit</artifactId>
+            <version>${kekrop.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>1.21.4</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-engine</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>3.27.7</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>${kekrop.version}</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>generate</goal>              <!-- runs right after compile -->
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>app</id>
+                        <goals>
+                            <goal>package-app</goal>           <!-- optional: a runnable target/app/ -->
+                        </goals>
+                        <configuration>
+                            <mainClass>com.example.Main</mainClass>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- The *IT suite is the oracle: it starts target/app/ and calls it over HTTP. One fork, because the
+                 suite shares one physical database. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <version>3.5.2</version>
+                <configuration>
+                    <forkCount>1</forkCount>
+                    <reuseForks>true</reuseForks>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

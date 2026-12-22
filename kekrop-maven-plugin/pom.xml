@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.kekrop.framework</groupId>
+        <artifactId>kekrop-framework</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>kekrop-maven-plugin</artifactId>
+
+    <name>Kekrop Maven Plugin</name>
+    <description>Maven plugin that turns Kekrop annotations into working code while you build, by rewriting your compiled classes. It needs no reflection and no runtime agent.</description>
+    <url>https://github.com/kekrop-lab/kekrop-framework-java/tree/master/kekrop-maven-plugin</url>
+    <!-- packaging maven-plugin: the default lifecycle binds maven-plugin-plugin's descriptor goal to
+         process-classes, so the plugin descriptor is generated from the @Mojo/@Parameter annotations. -->
+    <packaging>maven-plugin</packaging>
+
+    <properties>
+        <!-- Maven runtime the plugin is compiled against. It is 'provided' (the running Maven supplies it),
+             so it never ships transitively. Pinned to the current stable 3.9.x line, verified in the local
+             repo at impl time. -->
+        <maven.api.version>3.9.16</maven.api.version>
+        <!-- maven-plugin-tools: the annotation set (@Mojo/@Parameter) and the descriptor generator. Pinned
+             to the current stable 3.15.x line, verified in the local repo at impl time. -->
+        <maven.plugin.tools.version>3.15.2</maven.plugin.tools.version>
+        <!-- maven-resolver (Aether): the artifact resolver used to pull handler GAVs (+ transitives) into
+             the plugin's build-time realm. Pinned to 1.9.27, the exact resolver line Maven 3.9.16 ships
+             (maven-core's resolver artifacts), verified in the resolved dependency tree at impl time. 'provided' — the
+             running Maven supplies it, so it must not ship as a transitive dependency of the plugin. -->
+        <maven.resolver.version>1.9.27</maven.resolver.version>
+        <!-- maven-invoker-plugin: drives the src/it acceptance sandbox against a real Maven build. -->
+        <maven.invoker.plugin.version>3.9.0</maven.invoker.plugin.version>
+        <!-- Groovy interpreter for the invoker post-build verify script (verify.groovy). -->
+        <groovy.version>4.0.29</groovy.version>
+    </properties>
+
+    <dependencies>
+        <!-- The engine is the only Kekrop dependency: the Mojo is a thin facade that builds an EngineInput
+             and calls KekropEngine. kekrop-engine brings kekrop-bytecode and kekrop-model transitively. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-engine</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- Reuses the config-key descriptor reader
+             (KekropConfigKeyDescriptor / KekropConfigDescriptorReader) to generate
+             target/kekrop.properties.example from the descriptors on the application's runtime classpath.
+             kekrop-lifecycle brings kekrop-logger and kekrop-api with it and nothing else of the framework,
+             so this dependency adds nothing beyond the reader and the runtime logging facade. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-lifecycle</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+            <version>26.0.2</version>
+        </dependency>
+
+        <!-- Maven Plugin API: AbstractMojo, MojoExecutionException, the Log. 'provided' — the running
+             Maven supplies it, it must not ship as a transitive dependency of the plugin. -->
+        <dependency>
+            <groupId>org.apache.maven</groupId>
+            <artifactId>maven-plugin-api</artifactId>
+            <version>${maven.api.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- maven-core: MavenProject (the compile classpath source) and DependencyResolutionRequiredException.
+             Also 'provided'. Its transitive bytecode-library artifact named 'asm' is excluded (wildcard group): nothing
+             in the plugin or its tests uses it, and the framework carries no such dependency at all. -->
+        <dependency>
+            <groupId>org.apache.maven</groupId>
+            <artifactId>maven-core</artifactId>
+            <version>${maven.api.version}</version>
+            <scope>provided</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>asm</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <!-- The @Mojo/@Parameter annotations. 'provided': they are compile-time-only markers consumed by
+             the descriptor generator; they are not needed (and must not ship) at runtime. -->
+        <dependency>
+            <groupId>org.apache.maven.plugin-tools</groupId>
+            <artifactId>maven-plugin-annotations</artifactId>
+            <version>${maven.plugin.tools.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- maven-resolver-api (Aether): RepositorySystem/RepositorySystemSession + DefaultArtifact,
+             CollectRequest/DependencyRequest and DependencyResolutionException — used to resolve the
+             discovered handler GAVs (+ transitives) into the plugin realm. 'provided': the running Maven
+             supplies the resolver, it must not ship as a transitive dependency of the plugin. -->
+        <dependency>
+            <groupId>org.apache.maven.resolver</groupId>
+            <artifactId>maven-resolver-api</artifactId>
+            <version>${maven.resolver.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- JSR-330 @Inject: used on the RepositorySystem component field (the non-deprecated replacement
+             for the legacy @Component). Declared directly because it is used directly; it already arrives
+             transitively via maven-core, so 'provided' — the running Maven supplies it, it must not ship. -->
+        <dependency>
+            <groupId>javax.inject</groupId>
+            <artifactId>javax.inject</artifactId>
+            <version>1</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- Test-support handler exercised by the maven-invoker acceptance build (src/it). It is 'test'
+             scope: it never ships with the plugin, but the edge (a) makes '-am' build it and (b) orders it
+             before this module in the reactor, so the invoker 'install' goal can seed it (and extraArtifacts
+             can resolve it) into the isolated IT repo. It brings kekrop-sample (the light half) transitively,
+             which the single-dependency / sample-rewrite sandboxes declare. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-sample-handler</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- Negative test-support fixture with a malformed handler descriptor, exercised by the
+             broken-descriptor IT (fail-fast oracle). Same 'test' scope rationale as above: it never
+             ships, but the reactor edge makes '-am' build it and orders it before this module so the invoker
+             'install' goal seeds it (and extraArtifacts resolves it) into the isolated IT repo. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-broken-sample</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- Test-support dependency exercised by the maven-invoker acceptance build (src/it): the
+             'seal-schema-changes-database' sandbox declares kekrop-database-core
+             (which brings the light kekrop-database transitively) and the plugin auto-resolves
+             kekrop-database-handler off kekrop-database's own descriptor, discovering the ReleaseAction
+             (SchemaChangesSealAction) that action contributes — the real, shipped feature, never a fake
+             test-only fixture. Same 'test' scope rationale as the sample fixtures above: never ships with
+             the plugin, but the edge makes '-am' build it and orders it before this module in the reactor,
+             so the invoker 'install' goal can seed it (and extraArtifacts can resolve it) into the isolated
+             IT repo. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-handler</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-core</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- The logger handler the plugin resolves off the descriptor of kekrop-logger.
+             kekrop-lifecycle, a compile dependency of this plugin, depends on kekrop-logger, so nearly every
+             sandbox that depends on the framework reaches that descriptor and the plugin must find
+             kekrop-logger-handler in the isolated IT repo. The sandboxes of the handler itself (logger-field-injection,
+             logger-body-wrap, logger-helper-clash, logger-manual-wiring, logger-transitive-descriptor) live in this
+             module, not in kekrop-logger-handler: that module is ordered after this one by its own test edge on the
+             plugin, so an edge from here to it would close a cycle. 'test' scope for the same reason as the
+             handlers above: it never ships, but the edge orders it before this module. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-logger-handler</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- JUnit 5 (Jupiter) + AssertJ: the unit-test stack for the Maven-agnostic descriptor scanner.
+             Versions mirror the sibling modules' convention (kekrop-engine et al.). -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-engine</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>3.27.7</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- The shared bytecode verifier helper (BytecodeAssertions over ClassFile.verify), published in the
+             kekrop-bytecode test-jar: the mandatory verification gate for generated bytecode (AGENTS.md
+             Part 2 §1). -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-bytecode</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <resources>
+            <!-- Stamps the plugin's own version into kekrop-plugin.properties (MAVEN-PLUGIN-DISCOVERY-19). -->
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+            </resource>
+        </resources>
+        <plugins>
+            <!-- Generates the plugin descriptor (META-INF/maven/plugin.xml) from the @Mojo annotations.
+                 Version is pinned; the maven-plugin packaging binds its goals into the default lifecycle. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-plugin-plugin</artifactId>
+                <version>${maven.plugin.tools.version}</version>
+                <configuration>
+                    <goalPrefix>kekrop</goalPrefix>
+                </configuration>
+            </plugin>
+
+            <!-- Acceptance harness. Builds the src/it sandbox project(s) with a REAL Maven,
+                 applying this freshly-built plugin's 'generate' goal with kekrop-sample-handler wired into
+                 the plugin <dependencies>, then runs verify.groovy to assert the target .class was rewritten
+                 (carries kekropSampleMarker) and is JVM-valid (ClassFile.verify).
+
+                 The 'install' goal seeds an ISOLATED local repo (target/it-repo) with this project, its
+                 parents and its reactor dependencies; extraArtifacts adds kekrop-sample-handler. So the
+                 sub-build resolves the freshly-built plugin + handler from the isolated repo — never a stale
+                 copy, and never applied to a reactor sibling of the outer build. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-invoker-plugin</artifactId>
+                <version>${maven.invoker.plugin.version}</version>
+                <dependencies>
+                    <!-- Groovy: interprets the verify.groovy post-build hook. -->
+                    <dependency>
+                        <groupId>org.apache.groovy</groupId>
+                        <artifactId>groovy</artifactId>
+                        <version>${groovy.version}</version>
+                    </dependency>
+                </dependencies>
+                <configuration>
+                    <projectsDirectory>src/it</projectsDirectory>
+                    <cloneProjectsTo>${project.build.directory}/it</cloneProjectsTo>
+                    <localRepositoryPath>${project.build.directory}/it-repo</localRepositoryPath>
+                    <postBuildHookScript>verify</postBuildHookScript>
+                    <!-- Builds + installs the mismatch fixture jar into the IT repo before the
+                         sandboxes run (a setup project is not run as a sandbox itself). -->
+                    <setupIncludes>
+                        <setupInclude>setup-mismatch-lib/pom.xml</setupInclude>
+                    </setupIncludes>
+                    <streamLogs>true</streamLogs>
+                    <goals>
+                        <!-- process-classes runs the plugin's default-phase 'generate' and stops before
+                             packaging: enough to produce the rewritten .class the oracle inspects. -->
+                        <goal>process-classes</goal>
+                    </goals>
+                    <extraArtifacts>
+                        <!-- Seed the test-support artifacts into the isolated IT repo. The handler is not a
+                             runtime dependency of the plugin; the light kekrop-sample is the sandbox's single
+                             declared dependency (and the handler is auto-resolved off its descriptor in the
+                             single-dependency IT); kekrop-broken-sample carries the malformed descriptor for
+                             the broken-descriptor IT. All are seeded explicitly so the sub-builds resolve them. -->
+                        <extraArtifact>org.kekrop.framework:kekrop-sample:${project.version}</extraArtifact>
+                        <extraArtifact>org.kekrop.framework:kekrop-sample-handler:${project.version}</extraArtifact>
+                        <extraArtifact>org.kekrop.framework:kekrop-broken-sample:${project.version}</extraArtifact>
+                        <!-- Seeds kekrop-database-core (the
+                             seal-schema-changes-database sandbox's own single declared dependency), the
+                             light kekrop-database it brings transitively, and the kekrop-database-handler
+                             the plugin auto-resolves off kekrop-database's own descriptor — into the
+                             isolated IT repo. -->
+                        <extraArtifact>org.kekrop.framework:kekrop-database:${project.version}</extraArtifact>
+                        <extraArtifact>org.kekrop.framework:kekrop-database-core:${project.version}</extraArtifact>
+                        <extraArtifact>org.kekrop.framework:kekrop-database-handler:${project.version}</extraArtifact>
+                        <!-- Seeds kekrop-lifecycle for the package-app sandbox's
+                             own lib-a/lib-b/app modules, which depend on it directly (KekropModule /
+                             KekropModuleLoader / KekropConfigDescriptorReader) - already an ordinary
+                             (compile-scope) dependency of this plugin, listed explicitly here for the same
+                             belt-and-braces reason kekrop-sample is above despite being transitively
+                             resolvable. -->
+                        <extraArtifact>org.kekrop.framework:kekrop-lifecycle:${project.version}</extraArtifact>
+                        <!-- The logger handler and the light kekrop-logger whose descriptor names it. -->
+                        <extraArtifact>org.kekrop.framework:kekrop-logger:${project.version}</extraArtifact>
+                        <extraArtifact>org.kekrop.framework:kekrop-logger-handler:${project.version}</extraArtifact>
+                    </extraArtifacts>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>acceptance</id>
+                        <goals>
+                            <goal>install</goal>
+                            <goal>run</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

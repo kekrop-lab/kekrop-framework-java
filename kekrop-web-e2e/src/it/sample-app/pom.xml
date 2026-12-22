@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Acceptance sandbox for the boxed web feature (WEB-E2E-MECHANISM-2). A
+         tiny standalone project (NOT a reactor sibling of the framework build) compiled by a real Maven
+         via maven-invoker, wired EXACTLY as an end user would wire the feature: the light api
+         (kekrop-web) + the runtime (kekrop-web-core) on the sample project's own compile classpath, the
+         heavy handler (kekrop-web-handler) resolved by the plugin through the descriptor of kekrop-web
+         (META-INF/kekrop/handler.properties) and listed nowhere in this POM, so
+         ServiceLoader discovers it at build time only, never on the sample project's runtime classpath.
+         The former manual wiring beside the descriptor lives in the manual-wiring sandbox. The plugin's 'generate' goal runs the real
+         DispatcherGenerator/GroupImplementationGenerator/OpenApiFragmentGenerator codegen over the
+         sample controllers; maven-failsafe then runs this project's own *IT suites against the real
+         started KekropWeb server (no external service needed). -->
+
+    <groupId>org.kekrop.it.web</groupId>
+    <artifactId>sample-app</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <!-- Compile dependency: every controller/DTO/group interface here references
+             @org.kekrop.web.* (Get/Post/PathGroup/...). Version is filtered in from the outer build so
+             the isolated IT repo resolves the freshly-installed artifact (invoker convention). -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-web</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+        <!-- The Jetty/Jackson runtime the generated dispatchers call into (KekropWeb, KekropWebRequest/
+             KekropWebResponse, KekropJson, MultipartParser, ...) and this sandbox's own *IT suites start
+             the server through directly. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-web-core</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+        <!-- , ItemController#page returns KekropPage<ItemResponse> - this rig
+             adds kekrop-paging ONLY for that light type (no dependencies of its own, no handler descriptor);
+             no database is involved anywhere in this sandbox. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-paging</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+        <!-- this sandbox's own MetricsEndpointIT starts the app through KekropLifecycle.start(...)
+             (never KekropWeb.start(config) directly), so kekrop-monitor must be a RUNTIME dependency (never
+             test-scope) - the lifecycle discovers KekropMonitorModule via ServiceLoader exactly the way a
+             real consumer application would, mirroring kekrop-database-e2e's own loader-app/app
+             wiring. Brings KekropMonitorModule/KekropMonitorConfig. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-monitor</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+        <!-- KekropLifecycle/KekropLifecycleHandle/KekropModuleRegistry - declared directly rather than
+             relying on the transitive edge through kekrop-web-core/kekrop-monitor below (this rig's own
+             convention, precedent: kekrop-database-e2e/loader-app/app/pom.xml - never rely on incidental
+             transitivity for a type the test code references directly). -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-lifecycle</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+            <version>26.0.2</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- Test only: Jetty brings slf4j-api, so KekropLogger resolves to SLF4J; this binding hands every
+             SLF4J line to java.util.logging, where ClientAddressAndSchemeIT's capture reads the access line. -->
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-jdk14</artifactId>
+            <version>2.0.17</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-engine</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>3.27.7</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>@project.version@</version>
+                <executions>
+                    <execution>
+                        <id>kekrop-generate</id>
+                        <!-- The Mojo's defaultPhase is process-classes; bind explicitly for clarity
+                             (precedent: kekrop-maven-plugin/src/it/sample-rewrite). -->
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- maven-failsafe-plugin: the *IT suites' oracle (precedent: kekrop-database-e2e's own
+                 sample-app). Bound to the integration-test + verify phases, so running this sandbox to
+                 'verify' both runs the plugin's codegen (process-classes, above) AND the *IT suites -
+                 each suite starts and stops its own KekropWeb instance on an OS-assigned ephemeral
+                 port, so no forkCount/reuseForks restriction is needed (unlike kekrop-database-e2e's
+                 shared-database reset window). -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <version>3.5.2</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

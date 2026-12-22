@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Fail-fast sandbox, modelled on ../broken-descriptor's own
+         'invoker.buildResult = failure' + build.log grep pattern. packaging = 'pom' has no main artifact
+         at all - the design says package-app must fail with a clear message rather than silently produce
+         nothing. The execution is bound to the 'package' phase EXPLICITLY (a 'pom'-packaging project has
+         no default binding at that phase), so 'mvn package' alone reaches the goal. -->
+
+    <groupId>org.kekrop.it</groupId>
+    <artifactId>package-app-non-jar-packaging</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>@project.version@</version>
+                <executions>
+                    <execution>
+                        <id>kekrop-package-app</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>package-app</goal>
+                        </goals>
+                        <configuration>
+                            <mainClass>org.kekrop.it.DoesNotMatter</mainClass>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

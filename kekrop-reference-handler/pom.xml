@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.kekrop.framework</groupId>
+        <artifactId>kekrop-framework</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>kekrop-reference-handler</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Kekrop Reference Handler</name>
+    <description>Internal build-time part of the Kekrop reference data feature, resolved automatically through the Kekrop Maven plugin. You do not depend on it directly.</description>
+    <url>https://github.com/kekrop-lab/kekrop-framework-java/tree/master/kekrop-reference-handler</url>
+
+    <properties>
+        <!-- Google Auto Service: single version for both the @AutoService marker (auto-service-annotations)
+             and the compile-time processor (auto-service) that materializes the ServiceLoader file
+             (kekrop-logger-handler / kekrop-web-handler precedent). -->
+        <auto.service.version>1.1.1</auto.service.version>
+        <!-- maven-invoker-plugin: drives the src/it acceptance sandbox against a real Maven build. -->
+        <maven.invoker.plugin.version>3.9.0</maven.invoker.plugin.version>
+        <!-- Groovy interpreter for the invoker post-build verify script of the manual-wiring sandbox. -->
+        <groovy.version>4.0.29</groovy.version>
+    </properties>
+
+    <!-- Codegen for the boxed reference-data feature: validates every
+         @ReferenceData enum and generates the ReferenceRegistration (plus its META-INF/services entry)
+         the kekrop-reference runtime discovers. Build-time only, never on the app classpath — the same
+         shape as kekrop-logger-handler and kekrop-web-handler. -->
+    <dependencies>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-engine</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-model</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- The handler's own annotation lib (the FRAMEWORK-PAIRS-2 "handler depends on its own lib" edge):
+             @ReferenceData is referenced as a compiler-checked Class, ReferenceRegistration only by name. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-reference</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- @AutoService marker only (CLASS-retention, no runtime footprint). The processor that reads it
+             and emits META-INF/services/org.kekrop.engine.Handler is wired via annotationProcessorPaths
+             below, NOT as a compile dependency, so guava + the processor never leak onto this handler's
+             classpath. -->
+        <dependency>
+            <groupId>com.google.auto.service</groupId>
+            <artifactId>auto-service-annotations</artifactId>
+            <version>${auto.service.version}</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- The already-built kekrop-maven-plugin, consumed UNMODIFIED by the src/it sandbox by GAV. It is
+             'test' scope: it never ships with the handler, but the edge (a) makes '-am' build it and (b)
+             orders it before this module in the reactor, so by the time the invoker 'install' goal runs the
+             plugin is already in the outer local repo and extraArtifacts can seed it into the isolated IT
+             repo (precedent: kekrop-logger-handler). -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-maven-plugin</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-engine</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>3.27.7</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- The shared bytecode verifier helper (BytecodeAssertions over ClassFile.verify), published in the
+             kekrop-bytecode test-jar: the mandatory verification gate for generated bytecode (AGENTS.md
+             Part 2 §1). -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-bytecode</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <!-- The sandboxes depend on kekrop-lifecycle, directly or through another framework artifact, and so reach the
+             descriptor of kekrop-logger: the plugin resolves kekrop-logger-handler
+             from the isolated IT repo, and this edge orders it before this module and lets 'install' seed it. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-logger-handler</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Run Google Auto Service's annotation processor at compile time so the single
+                 @AutoService(Handler.class) on ReferenceDataHandler materializes
+                 META-INF/services/org.kekrop.engine.Handler, making the handler ServiceLoader-discoverable
+                 by the plugin. Modern JDKs (23+) no longer run classpath-only processors implicitly, so the
+                 processor MUST be requested explicitly via annotationProcessorPaths. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>com.google.auto.service</groupId>
+                            <artifactId>auto-service</artifactId>
+                            <version>${auto.service.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+
+            <!-- Acceptance harness. Builds the src/it sandbox — a tiny multi-module
+                 reactor of SEPARATELY BUILT modules — with a REAL Maven, applying the already-built
+                 kekrop-maven-plugin's 'generate' goal with this handler resolved through the
+                 descriptor of kekrop-reference, then runs each app module's own surefire suite over the combined
+                 class path.
+                 'install' seeds an ISOLATED local repo (target/it-repo) with this project, its parents and
+                 its reactor dependencies (kekrop-reference, kekrop-engine, kekrop-model, kekrop-bytecode, ...);
+                 extraArtifacts adds kekrop-maven-plugin (not a runtime dependency of this module).
+                 reference-two-modules: its own suites are the oracle, so it has no post-build script and runs to
+                 'verify' (its invoker.properties). manual-wiring: its verify.groovy post-build script is the oracle. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-invoker-plugin</artifactId>
+                <version>${maven.invoker.plugin.version}</version>
+                <dependencies>
+                    <!-- Groovy: interprets the verify.groovy post-build hook. A sandbox without one
+                         (reference-two-modules, whose own suites are the oracle) is unaffected. -->
+                    <dependency>
+                        <groupId>org.apache.groovy</groupId>
+                        <artifactId>groovy</artifactId>
+                        <version>${groovy.version}</version>
+                    </dependency>
+                </dependencies>
+                <configuration>
+                    <projectsDirectory>src/it</projectsDirectory>
+                    <cloneProjectsTo>${project.build.directory}/it</cloneProjectsTo>
+                    <localRepositoryPath>${project.build.directory}/it-repo</localRepositoryPath>
+                    <postBuildHookScript>verify</postBuildHookScript>
+                    <streamLogs>true</streamLogs>
+                    <extraArtifacts>
+                        <extraArtifact>org.kekrop.framework:kekrop-logger-handler:${project.version}</extraArtifact>
+                        <extraArtifact>org.kekrop.framework:kekrop-maven-plugin:${project.version}</extraArtifact>
+                    </extraArtifacts>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>acceptance</id>
+                        <goals>
+                            <goal>install</goal>
+                            <goal>run</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

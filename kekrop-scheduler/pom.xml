@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.kekrop.framework</groupId>
+        <artifactId>kekrop-framework</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>kekrop-scheduler</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Kekrop Scheduler</name>
+    <description>Runs annotated static methods on a fixed schedule inside your application. It works without a database or a web server.</description>
+    <url>https://github.com/kekrop-lab/kekrop-framework-java/tree/master/kekrop-scheduler</url>
+
+    <!-- Runtime module of the scheduled jobs (SCHEDULER-STRUCTURE-1): the @Every annotation, the
+         KekropJobRegistrar SPI and the lifecycle module that runs the jobs. Ships into the app. Its
+         build-time sibling is kekrop-scheduler-handler (checks + registrar codegen).
+
+         Dependencies (SCHEDULER-STRUCTURE-2): kekrop-lifecycle, kekrop-metrics and kekrop-logger only -
+         never a database or web module, so the scheduler works in an application without either. -->
+    <dependencies>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-lifecycle</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-metrics</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-logger</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+            <version>26.0.2</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-engine</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>3.27.7</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Pin the encoding for filtered *.properties resources to UTF-8 (the propertiesEncoding
+                 parameter has no user-property binding; precedent: kekrop-database). -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <version>3.3.1</version>
+                <configuration>
+                    <propertiesEncoding>UTF-8</propertiesEncoding>
+                </configuration>
+            </plugin>
+        </plugins>
+        <resources>
+            <!-- Descriptor contract: the version in META-INF/kekrop/handler.properties is stamped by the
+                 build from ${project.version}, never hand-typed. Filtering is scoped to META-INF/kekrop/**
+                 so only the descriptor is interpolated; every other resource is copied verbatim
+                 (precedent: kekrop-database). -->
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+                <includes>
+                    <include>META-INF/kekrop/**</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>false</filtering>
+                <excludes>
+                    <exclude>META-INF/kekrop/**</exclude>
+                </excludes>
+            </resource>
+        </resources>
+    </build>
+
+</project>

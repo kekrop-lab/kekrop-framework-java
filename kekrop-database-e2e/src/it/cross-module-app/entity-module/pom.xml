@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.kekrop.it.cross</groupId>
+        <artifactId>cross-module-app</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <!-- The entity half of the cross-module load-bearing case: @Table Player/Monster extend
+         donor-module's Creature (-> Base), reaching both donors PURELY as a jar dependency on the
+         SIBLING reactor module below — genuinely a different Maven module from the one that declares and
+         weaves the donors, exercising the compile-classpath-jar neighbor-resolution fallback for
+         real, not merely in-memory within one compilation unit. maven-failsafe's *IT suite here is the
+         standing oracle for the whole donor/entity chain, driven against a real PostgreSQL. -->
+
+    <artifactId>entity-module</artifactId>
+    <packaging>jar</packaging>
+
+    <dependencies>
+        <!-- The donor half — a SIBLING reactor module, resolved by ordinary Maven reactor dependency
+             resolution (donor-module is built, through kekrop-maven-plugin's own weaving, BEFORE this
+             module even starts, by plain reactor dependency ordering — no install/extraArtifacts trick
+             needed for THIS edge, unlike the framework-owned artifacts below). -->
+        <dependency>
+            <groupId>org.kekrop.it.cross</groupId>
+            <artifactId>donor-module</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- The THIRD reactor child — the built-in row-timestamp donor, resolved by ordinary
+             Maven reactor dependency resolution exactly like donor-module above. -->
+        <dependency>
+            <groupId>org.kekrop.it.cross</groupId>
+            <artifactId>audit-donor-module</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- Brings @Table/@Attribute/@BeforeInsert/KekropEntity AND the handler descriptor, exactly like
+             donor-module's own edge above (also transits in via donor-module, but declared directly too,
+             matching this sandbox's own sample-app precedent of never relying on incidental transitivity). -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+        <!-- The chosen Dialect module (DATABASE-POSTGRES-STRUCTURE-1): brings
+             kekrop-database-core in transitively, plus the PostgresDialect ServiceLoader registration
+             this sandbox's test code auto-selects at open(...) time, plus the real PostgreSQL JDBC
+             driver (kekrop-database-postgres owns the driver dependency, runtime-scoped) — same
+             precedent as sample-app/pom.xml. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-postgres</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+            <version>26.0.2</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-engine</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>3.27.7</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>@project.version@</version>
+                <executions>
+                    <execution>
+                        <id>kekrop-generate</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- maven-failsafe-plugin: the *IT suite's oracle, same config as sample-app/pom.xml.
+                 forkCount=1 + reuseForks=true: every IT here shares one physical database (its own
+                 DROP SCHEMA public CASCADE / CREATE SCHEMA public reset between tests). -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <version>3.5.2</version>
+                <configuration>
+                    <forkCount>1</forkCount>
+                    <reuseForks>true</reuseForks>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

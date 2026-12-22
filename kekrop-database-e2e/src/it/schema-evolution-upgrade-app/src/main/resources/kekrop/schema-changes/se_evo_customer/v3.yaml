@@ -1,0 +1,16 @@
+after: [v2]
+checksum: 626525d3651a887e5de8fc029912ce96ec3703cbfbf3ea4ee49173dc4df5b7c9
+snapshot:
+  kekrop_se_evo_customer:
+    columns:
+    - {name: full_name, type: STRING, length: 255, precision: -1, scale: -1, notNull: true}
+    - {name: loyalty_code, type: STRING, length: 36, precision: -1, scale: -1, notNull: true}
+    - {name: version, type: LONG, length: -1, precision: -1, scale: -1, notNull: false}
+    indexes: []
+    foreignKeys: []
+entries:
+- id: add-loyalty-code
+  add-column:
+    table: kekrop_se_evo_customer
+    column: {name: loyalty_code, type: STRING, length: 36, notNull: true}
+    fill: random-uuid

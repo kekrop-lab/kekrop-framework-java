@@ -1,0 +1,6 @@
+org.kekrop.reference.Fixtures$RegisterLevel
+org.kekrop.reference.Fixtures$RegisterCounted
+org.kekrop.reference.Fixtures$RegisterSuper
+org.kekrop.reference.Fixtures$RegisterDual
+org.kekrop.reference.Fixtures$RegisterBilling
+org.kekrop.reference.Fixtures$RegisterAuth

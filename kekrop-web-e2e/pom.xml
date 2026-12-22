@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.kekrop.framework</groupId>
+        <artifactId>kekrop-framework</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>kekrop-web-e2e</artifactId>
+    <packaging>jar</packaging>
+
+    <!-- The boxed web feature's standing end-to-end oracle (WEB-E2E-TESTING-4),
+         modelled on kekrop-database-e2e (DATABASE-E2E-SANDBOX-1): a real sample application,
+         built by the real kekrop-maven-plugin with the real kekrop-web-handler, then exercised over real
+         HTTP against the started server. Activated ONLY by the root-pom 'web-e2e' profile (off by
+         default) — a plain 'mvn verify' never builds this module. No production code of its own (no
+         src/main, no src/test/java at this module's own root): the real content is the src/it
+         maven-invoker acceptance sandbox below. Never a release artifact - see
+         maven.install.skip/maven.deploy.skip below, same convention as kekrop-database-e2e. -->
+
+    <properties>
+        <maven.install.skip>true</maven.install.skip>
+        <maven.deploy.skip>true</maven.deploy.skip>
+        <!-- Never published (above), so out of the OWASP Dependency-Check scan scope (project_params.md §4's "every published framework artifact"). Read directly by
+             AggregateMojo's own per-project skip check - no plugin binding needed here either. -->
+        <dependency-check.skip>true</dependency-check.skip>
+        <!-- maven-invoker-plugin: drives the src/it acceptance sandbox against a real Maven build
+             (precedent: kekrop-database-e2e/pom.xml). Same version pin. -->
+        <maven.invoker.plugin.version>3.9.0</maven.invoker.plugin.version>
+        <!-- Groovy interpreter for the invoker post-build hook: 'test-route' is
+             the first sandbox in this module to ship its own verify.groovy - same version pin as
+             kekrop-maven-plugin/pom.xml's own groovy.version. -->
+        <groovy.version>4.0.29</groovy.version>
+    </properties>
+
+    <dependencies>
+        <!-- The enum-code-app and duplicate-enum-code sandboxes' kekrop-enum-code (the @Code annotation), test-scope for
+             the same '-am' ordering reason; the real compile dependency lives on the sandboxes themselves. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-enum-code</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- Test-scope reactor edges (precedent: kekrop-database-e2e/pom.xml) — this module has no
+             compile dependencies of its own; these exist ONLY to (a) make '-am' build/order every
+             artifact the sandboxes below need and (b) let the invoker 'install' execution's own
+             dependency walk see them. None of these ship anywhere: this module produces no runtime
+             artifact (maven.install.skip/maven.deploy.skip above). -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-maven-plugin</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-web-handler</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-web</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-web-core</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- The sample-app sandbox's own compile-scope kekrop-paging edge
+             (KekropPage<ItemResponse>, no database anywhere) needs the identical '-am' ordering / invoker
+             'install' visibility as the four dependencies above. kekrop-paging ships no handler descriptor,
+             so unlike the kekrop-database edge it replaced, no handler edge accompanies it. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-paging</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- The metrics scenario's own sandbox starts kekrop-web AND
+             kekrop-monitor together through KekropLifecycle.start(...), never KekropWeb.start(config)
+             directly (see WEB-E2E-SAMPLE-17) - test-scope only for the same '-am' ordering
+             reason as the four dependencies above; the real (runtime-scope) dependency lives on the
+             sample-app sandbox itself. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-monitor</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- The idempotent-app sandbox (@Idempotent routes against a real PostgreSQL): the idempotency store, the
+             PostgreSQL dialect and the published testkit fixture. Test-scope for the same '-am' ordering reason
+             as the dependencies above; the real (compile/test-scope) dependencies live on the sandbox itself. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-web-idempotency</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-postgres</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-testkit</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- kekrop-web-idempotency brings kekrop-database (through kekrop-scheduler), whose handler descriptor
+             makes the plugin resolve kekrop-database-handler for the idempotent-app sandbox. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-handler</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- The sandboxes depend on kekrop-lifecycle, directly or through another framework artifact, and so reach the
+             descriptor of kekrop-logger: the plugin resolves kekrop-logger-handler
+             from the isolated IT repo, and this edge orders it before this module and lets 'install' seed it. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-logger-handler</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- kekrop-web-idempotency depends on kekrop-scheduler, whose descriptor makes
+             the plugin resolve kekrop-scheduler-handler for the idempotent-app sandbox. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-scheduler-handler</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Acceptance harness (precedent: kekrop-database-e2e/pom.xml), identical mechanism:
+                 'install' seeds an ISOLATED local repo (target/it-repo) with this project, its parents
+                 and its reactor dependencies, THEN 'run' invokes a real Maven over every src/it
+                 sub-project (sample-app, multi-module-app's own nested reactor, and the four
+                 build-fails-on-purpose sandboxes) against that isolated repo. <goals> is deliberately
+                 UNSET — each sub-project's own invoker.properties carries its own 'invoker.goals'. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-invoker-plugin</artifactId>
+                <version>${maven.invoker.plugin.version}</version>
+                <dependencies>
+                    <!-- Groovy: interprets 'test-route's own verify.groovy post-build hook. A sub-project carrying no verify.groovy (every other sandbox in this
+                         module, unchanged) is unaffected: maven-invoker-plugin skips a named hook script
+                         that does not exist for a given project, it never fails on its absence. -->
+                    <dependency>
+                        <groupId>org.apache.groovy</groupId>
+                        <artifactId>groovy</artifactId>
+                        <version>${groovy.version}</version>
+                    </dependency>
+                </dependencies>
+                <configuration>
+                    <projectsDirectory>src/it</projectsDirectory>
+                    <cloneProjectsTo>${project.build.directory}/it</cloneProjectsTo>
+                    <localRepositoryPath>${project.build.directory}/it-repo</localRepositoryPath>
+                    <postBuildHookScript>verify</postBuildHookScript>
+                    <streamLogs>true</streamLogs>
+                    <extraArtifacts>
+                        <extraArtifact>org.kekrop.framework:kekrop-logger-handler:${project.version}</extraArtifact>
+                        <extraArtifact>org.kekrop.framework:kekrop-scheduler-handler:${project.version}</extraArtifact>
+                        <extraArtifact>org.kekrop.framework:kekrop-web:${project.version}</extraArtifact>
+                        <extraArtifact>org.kekrop.framework:kekrop-web-core:${project.version}</extraArtifact>
+                        <extraArtifact>org.kekrop.framework:kekrop-enum-code:${project.version}</extraArtifact>
+                        <extraArtifact>org.kekrop.framework:kekrop-web-handler:${project.version}</extraArtifact>
+                        <extraArtifact>org.kekrop.framework:kekrop-maven-plugin:${project.version}:maven-plugin</extraArtifact>
+                        <extraArtifact>org.kekrop.framework:kekrop-monitor:${project.version}</extraArtifact>
+                        <extraArtifact>org.kekrop.framework:kekrop-paging:${project.version}</extraArtifact>
+                        <!-- idempotent-app: kekrop-web-idempotency and, through its runtime closure,
+                             kekrop-database-core, kekrop-scheduler, kekrop-lifecycle and kekrop-logger. -->
+                        <extraArtifact>org.kekrop.framework:kekrop-web-idempotency:${project.version}</extraArtifact>
+                        <extraArtifact>org.kekrop.framework:kekrop-database-postgres:${project.version}</extraArtifact>
+                        <extraArtifact>org.kekrop.framework:kekrop-database-testkit:${project.version}</extraArtifact>
+                        <extraArtifact>org.kekrop.framework:kekrop-database:${project.version}</extraArtifact>
+                        <extraArtifact>org.kekrop.framework:kekrop-database-handler:${project.version}</extraArtifact>
+                    </extraArtifacts>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>acceptance</id>
+                        <goals>
+                            <goal>install</goal>
+                            <goal>run</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

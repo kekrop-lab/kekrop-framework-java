@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Acceptance sandbox for the 'config-example' goal. A tiny standalone
+         multi-module reactor (NOT a reactor sibling of the framework build) built by a real Maven via
+         maven-invoker. Two library modules (lib-a, lib-b) each ship one META-INF/kekrop/config-descriptor.
+         properties resource; the app module depends on lib-a at the ordinary (compile) scope and on lib-b
+         at RUNTIME scope only, and applies the freshly-built kekrop-maven-plugin's 'config-example' goal.
+         Maven's own reactor resolution supplies lib-a's/lib-b's compiled output directly to app - no
+         'install' step is needed for these two, only for kekrop-maven-plugin itself (already installed by
+         the outer build's own maven-invoker 'install' execution). invoker.goals lists 'process-classes'
+         TWICE (no intervening 'clean') so verify.groovy's content assertion also proves the second pass
+         does not duplicate or drift from the first (the "rerun is byte-identical" half of the
+         oracle). -->
+
+    <groupId>org.kekrop.it</groupId>
+    <artifactId>properties-example</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>lib-a</module>
+        <module>lib-b</module>
+        <module>app</module>
+    </modules>
+</project>

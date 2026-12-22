@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.kekrop.framework</groupId>
+        <artifactId>kekrop-framework</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>kekrop-web-core</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Kekrop Web Core</name>
+    <description>The runtime of the Kekrop web feature: an embedded Jetty server, JSON handling, error responses and generated API documents. It is pulled in together with the web module.</description>
+    <url>https://github.com/kekrop-lab/kekrop-framework-java/tree/master/kekrop-web-core</url>
+
+    <!-- The Jetty 12 + Jackson runtime the generated dispatcher bytecode calls: router, value parsing, RFC 7807 errors, CORS, access log, config, KekropWebModule.
+         Depends on kekrop-web for the annotation/contract-type surface (WEB-CORE-STRUCTURE-1 in
+         docs/kekrop-web-core/), and on kekrop-lifecycle - twice over: it builds
+         KekropWebConfigLoader on the shared config source of kekrop-lifecycle, and
+         it declares KekropWebModule as an ordinary KekropModule participant. Jetty/Jackson are declared here, never in kekrop-web, so codegen
+         (kekrop-web-handler) never drags them onto its own build classpath. It also
+         depends on kekrop-metrics - HTTP/WebSocket/Jetty metrics through the
+         KekropMetrics API only, no Micrometer type anywhere in this module - see WEB-CORE-METRICS-1 in
+         docs/kekrop-web-core/. kekrop-lifecycle (which brings kekrop-logger, the module's only logging dependency,
+         FRAMEWORK-LOGGING-3) and kekrop-metrics are framework-internal leaves, so the dependency direction
+         still points downward. -->
+    <properties>
+        <jetty.version>12.0.39</jetty.version>
+        <jackson.version>2.18.8</jackson.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-web</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-lifecycle</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-metrics</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.eclipse.jetty</groupId>
+            <artifactId>jetty-server</artifactId>
+            <version>${jetty.version}</version>
+        </dependency>
+        <!-- The socket half: the native Jetty WebSocket API, on the SAME
+             Jetty 12 version already pinned above - never jakarta.websocket, which would pull a whole
+             second, unrelated WebSocket stack for no gain (this framework never targets a servlet
+             container). jetty-websocket-jetty-server transitively pulls jetty-websocket-jetty-common and
+             jetty-websocket-core-server/-common; jetty-websocket-jetty-api is declared explicitly too,
+             since this module's own SocketDispatchHandler imports its Session/Callback types directly. -->
+        <dependency>
+            <groupId>org.eclipse.jetty.websocket</groupId>
+            <artifactId>jetty-websocket-jetty-server</artifactId>
+            <version>${jetty.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.eclipse.jetty.websocket</groupId>
+            <artifactId>jetty-websocket-jetty-api</artifactId>
+            <version>${jetty.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>${jackson.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+            <version>26.0.2</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- Test only: Jetty brings slf4j-api, so KekropLogger resolves to SLF4J here; this binding hands
+             every SLF4J line to java.util.logging, where the tests' CapturingLog reads it. Version = the
+             slf4j-api that Jetty resolves. -->
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-jdk14</artifactId>
+            <version>2.0.17</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- Compile dependency (WEB-CORE-STRUCTURE-1): the shared mapper reads an enum constant's @Code. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-enum-code</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-engine</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-params</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>3.27.7</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+</project>

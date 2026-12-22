@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- The 'application' half of the properties-example sandbox: applies kekrop-maven-plugin's
+         'config-example' goal, declaring lib-a at compile scope and lib-b at RUNTIME scope only.
+         verify.groovy asserts target/kekrop.properties.example carries both keys, groups them by module,
+         masks lib-b's secret key, and names both keys' environment-variable name. -->
+
+    <groupId>org.kekrop.it</groupId>
+    <artifactId>properties-example-app</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.kekrop.it</groupId>
+            <artifactId>properties-example-lib-a</artifactId>
+            <version>1.0-SNAPSHOT</version>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.it</groupId>
+            <artifactId>properties-example-lib-b</artifactId>
+            <version>1.0-SNAPSHOT</version>
+            <scope>runtime</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>@project.version@</version>
+                <executions>
+                    <execution>
+                        <id>kekrop-config-example</id>
+                        <!-- The Mojo's defaultPhase is process-classes; bind explicitly for clarity. -->
+                        <goals>
+                            <goal>config-example</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

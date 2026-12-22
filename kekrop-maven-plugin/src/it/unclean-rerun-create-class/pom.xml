@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Acceptance sandbox for the from-scratch class creation fix: a handler that creates a BRAND-NEW class from scratch
+         (Context#createClass), never editing the handled class itself — the shape kekrop-database-handler's
+         real TableHandler follows for its generated <Entity>KekropAccess/<Entity>KekropRegistrar shells.
+         Same double-run shape as the "double-run" IT (invoker.goals runs 'process-classes' TWICE in one
+         invocation, no intervening 'clean') but exercises createClass's own on-disk collision guard instead
+         of an edited-class rewrite: kekrop-maven-plugin's PristineStore never protects a from-scratch
+         artifact (no compiler-original bytes to restore it from), so on an engine without the fix the SECOND pass
+         fails outright with "cannot create class ...: a compiled .class already exists at ..." — verified
+         empirically against this project's installed SNAPSHOT before writing this fixture. verify.groovy
+         therefore expects BUILD SUCCESS (the fixed, target behavior) and additionally asserts the companion
+         class is present exactly once, JVM-valid, and still callable after the second pass. -->
+
+    <groupId>org.kekrop.it</groupId>
+    <artifactId>unclean-rerun-create-class</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <!-- Compile dependency: Target.java references @org.kekrop.sample.SampleCreate, which lives in the
+             LIGHT kekrop-sample. Version is filtered in from the outer build so the isolated IT repo
+             resolves the freshly-installed artifact. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-sample</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>@project.version@</version>
+                <executions>
+                    <execution>
+                        <id>kekrop-generate</id>
+                        <!-- The Mojo's defaultPhase is process-classes; bind explicitly for clarity. -->
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <dependencies>
+                    <!-- Handler discovery: the plugin finds Handler impls via ServiceLoader from its own
+                         realm, i.e. the plugin <dependencies> declared HERE. kekrop-sample-handler now
+                         registers BOTH SampleHandler (@Sample) and SampleCreateHandler (@SampleCreate)
+                         — only the latter fires here, since Target carries @SampleCreate alone. -->
+                    <dependency>
+                        <groupId>org.kekrop.framework</groupId>
+                        <artifactId>kekrop-sample-handler</artifactId>
+                        <version>@project.version@</version>
+                    </dependency>
+                </dependencies>
+            </plugin>
+        </plugins>
+    </build>
+</project>

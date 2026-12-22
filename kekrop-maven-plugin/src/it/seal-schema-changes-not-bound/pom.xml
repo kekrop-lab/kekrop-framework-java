@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Acceptance sandbox for the KekropSealSchemaChangesMojo's own
+         documented invariant: "Never bound to a lifecycle phase ... a build must not rewrite the source
+         tree, so an ordinary 'mvn verify' must never run this goal" (the mojo's own Javadoc). Every OTHER
+         seal-schema-changes sandbox invokes 'kekrop:seal-schema-changes' by name (invoker.properties); this
+         one deliberately never does, running only the ordinary 'verify' lifecycle instead, over a project
+         that DOES carry a pending 'current.yaml' entry AND a real, discoverable
+         org.kekrop.engine.ReleaseAction (kekrop-database-handler's SchemaChangesSealAction, auto-resolved
+         off kekrop-database's own descriptor, identical wiring to 'seal-schema-changes-database') — so a
+         regression that accidentally bound the goal to a phase would actually seal something here, and
+         verify.groovy would catch it. version is deliberately a real, non-SNAPSHOT value for the identical
+         reason: a -SNAPSHOT version would make SchemaChangesSealer's OWN refusal mask a wrongly-bound goal
+         behind a build failure that looks the same either way; 1.0.0 makes a wrong binding produce a
+         positive, unmistakable signal instead (a sealed v1.0.0.yaml file and an emptied current.yaml). -->
+
+    <groupId>org.kekrop.it</groupId>
+    <artifactId>seal-schema-changes-not-bound</artifactId>
+    <version>1.0.0</version>
+    <packaging>jar</packaging>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <!-- Same single declared dependency as 'seal-schema-changes-database': kekrop-database-core brings
+             the light kekrop-database transitively, whose descriptor the plugin auto-resolves
+             kekrop-database-handler off. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-core</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>@project.version@</version>
+                <!-- 'generate' only — bound to its own default phase (process-classes), exactly like
+                     'seal-schema-changes-database'. 'seal-schema-changes' is deliberately NOT declared as
+                     an execution here, and invoker.properties never invokes it by goal name either: the
+                     whole point of this sandbox is that NOTHING triggers it during an ordinary build. -->
+                <executions>
+                    <execution>
+                        <id>kekrop-generate</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

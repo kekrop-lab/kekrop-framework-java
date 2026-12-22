@@ -1,0 +1,16 @@
+# The paths that are NOT published to GitHub (Task #1058, INFRA-PUBLICATION-30). One path per line, relative to the root of
+# the repository; a directory is named without or with a trailing slash and takes everything under it. This is the ONE
+# list: github-publish and github-rehearsal both read it through build-support/github-publish.sh. A path named here that is
+# not in the tree of the release tag fails the job before anything is pushed, so a renamed or removed path cannot slip out.
+.claude
+.idea
+.mcp.json
+CLAUDE.md
+.worktreeinclude
+.gitlab-ci.yml
+ci/
+.ci/
+report-schema-normalize.cjs
+report-schema-normalize.test.cjs
+docs/infra
+.git-blame-ignore-revs

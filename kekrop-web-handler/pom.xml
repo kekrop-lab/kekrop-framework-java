@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.kekrop.framework</groupId>
+        <artifactId>kekrop-framework</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>kekrop-web-handler</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Kekrop Web Handler</name>
+    <description>Internal build-time part of the Kekrop web feature, resolved automatically through the Kekrop Maven plugin. You do not depend on it directly.</description>
+    <url>https://github.com/kekrop-lab/kekrop-framework-java/tree/master/kekrop-web-handler</url>
+
+    <properties>
+        <!-- Google Auto Service: single version for both the @AutoService marker (auto-service-annotations)
+             and the compile-time processor (auto-service) that materializes the ServiceLoader file
+             (the seven per-verb OpenAPI handlers are this module's Handler registrations). -->
+        <auto.service.version>1.1.1</auto.service.version>
+    </properties>
+
+    <!-- Codegen for the boxed web feature - reads the route/parameter annotations (kekrop-web), builds
+         the route table and every build-time check, generates the group-interface implementations,
+         and emits a dispatcher class per controller plus its ServiceLoader registration.
+         Build-time only, never on the app classpath (WEB-HANDLER-CLASSPATH-1) - the same
+         shape as kekrop-database-handler and kekrop-logger-handler. -->
+    <dependencies>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-engine</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-model</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-web</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- @AutoService marker only (CLASS-retention, no runtime footprint). The processor that reads it
+             and emits META-INF/services/org.kekrop.engine.Handler is wired via annotationProcessorPaths
+             below, NOT as a compile dependency, so guava + the processor never leak onto this handler's
+             classpath (the kekrop-logger-handler/kekrop-database-handler precedent). -->
+        <dependency>
+            <groupId>com.google.auto.service</groupId>
+            <artifactId>auto-service-annotations</artifactId>
+            <version>${auto.service.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- Test-only (WEB-HANDLER-GROUPS-1 — precedent: kekrop-database-handler's own test-only
+             kekrop-database-core dependency). GroupImplementationGenerator's own tests build the
+             generated implementation to REAL bytecode and invoke it, which needs the web runtime
+             (ValueParsers, KekropBadRequestException's KekropValueParseException subtype) actually on
+             the classpath to classload and to resolve the external ValueParsers calls via
+             ClasspathExternalCallResolver — main sources never depend on kekrop-web-core
+             (WEB-HANDLER-CLASSPATH-2). -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-web-core</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- Test-only, for the @Idempotent oracle: the generated dispatcher of an idempotent route names
+             KekropIdempotencyModule/KekropIdempotencyStore (WEB-HANDLER-IDEMPOTENT-3, -9), so the generated
+             bytes can only be verified and loaded with kekrop-web-idempotency on the classpath, and the
+             store type resolves as a neighbor the way it does from a consumer's compile classpath. Main
+             sources still depend on neither (WEB-HANDLER-CLASSPATH-2). -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-web-idempotency</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- Test-only, for exactly one mandatory proof: that @Loggable still
+             works on a STATIC controller method, now that WEB-HANDLER-ROUTETABLE-5 makes every route handler
+             method static. Exercises the REAL LoggableHandler (kekrop-logger-handler) against a hand-built
+             static method fixture, the same "read the model, prove it in real bytecode" discipline this
+             module's own generators use — never a mock of either. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-logger</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-logger-handler</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- Test-only: OpenApiFragmentGeneratorTest's record fixtures are read from REAL
+             javac-compiled bytecode via BytecodeMapper — the same "read the model, prove it in real
+             bytecode" discipline this module's own generators use (precedent: the kekrop-logger
+             dependency above) — rather than a hand-built plain-class stand-in, so the test exercises a
+             KekropRecord exactly as kekrop-bytecode populates it (components, nullability),
+             never a fixture this generator's own code never actually receives in production. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-bytecode</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- Test-only, for the enum-code oracle (WEB-HANDLER-ENUMCODE-4): the fixtures annotate enum
+             constants with org.kekrop.enum_.code.Code. The main sources never depend on it; the generators
+             match the annotation by qualified name only. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-enum-code</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-engine</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-params</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>3.27.7</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- The shared bytecode verifier helper (BytecodeAssertions over ClassFile.verify), published in the
+             kekrop-bytecode test-jar: the mandatory verification gate for generated bytecode (AGENTS.md
+             Part 2 §1). -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-bytecode</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <!-- ArchUnit: encodes the WEB-HANDLER-CLASSPATH-2 invariant that this module's main sources never
+             depend on kekrop-web-core (the runtime half of the boxed web feature — a dependency on it
+             would drag Jetty onto the codegen classpath) as a green structural test.
+             Precedent: kekrop-database-handler's own "generated code stays dialect-neutral" rule. -->
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit</artifactId>
+            <version>1.4.2</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Run Google Auto Service's annotation processor at compile time so each of the seven
+                 @AutoService(Handler.class) declarations (the per-verb OpenAPI handlers)
+                 materializes into META-INF/services/org.kekrop.engine.Handler, making them
+                 ServiceLoader-discoverable by the plugin. Modern JDKs (23+) no longer run classpath-only
+                 processors implicitly, so the processor MUST be requested explicitly via
+                 annotationProcessorPaths (kekrop-logger-handler/kekrop-database-handler precedent). -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>com.google.auto.service</groupId>
+                            <artifactId>auto-service</artifactId>
+                            <version>${auto.service.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

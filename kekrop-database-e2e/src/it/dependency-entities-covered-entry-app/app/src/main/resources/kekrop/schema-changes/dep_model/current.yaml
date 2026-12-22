@@ -1,0 +1,2 @@
+- id: rename-status-to-state
+  rename-column: {table: kekrop_dep_gadget, from: status, to: state}

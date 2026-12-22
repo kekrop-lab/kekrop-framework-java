@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- The -shape regression oracle for the boxed web feature, modelled on
+         kekrop-database-e2e/src/it/cross-module-app: a genuine, tiny Maven reactor nested inside src/it,
+         discovered and processed by the SAME maven-invoker-plugin configuration that runs sample-app
+         (kekrop-web-e2e/pom.xml's own 'install'+'run' executions, localRepositoryPath=target/it-repo) -
+         no changes needed there, since these children need exactly the same seeded artifacts (kekrop-web,
+         kekrop-web-core, kekrop-web-handler, kekrop-maven-plugin) sample-app already seeds via
+         extraArtifacts.
+
+         controller-a and controller-b are two SEPARATE compilation units, each declaring its own
+         @Get-annotated controller and each woven by its own kekrop-maven-plugin execution - proving
+         each module's own ServiceLoader-discovered KekropWebRouteRegistrar lands in its OWN jar's
+         META-INF/services entry, never a single accumulated/fixed-name registration. app depends on
+         BOTH jars and runs the only *IT suite in this sandbox that opens a KekropWeb server against the
+         COMBINED classpath both modules' generated registrars actually ship on - mirroring
+         kekrop-database-e2e's own app/AppAssemblyIT shape for the identical defect class. -->
+
+    <groupId>org.kekrop.it.web.multi</groupId>
+    <artifactId>multi-module-app</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>controller-a</module>
+        <module>controller-b</module>
+        <module>app</module>
+    </modules>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+</project>

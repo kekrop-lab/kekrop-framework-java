@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.kekrop.framework</groupId>
+        <artifactId>kekrop-framework</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>kekrop-sample-handler</artifactId>
+    <packaging>jar</packaging>
+
+    <!-- Minimal test-support handler used ONLY by the kekrop-maven-plugin acceptance build. It mirrors the
+         shape of a future real kekrop-<feature>-handler (an annotation + its single handler, ServiceLoader-
+         registered) but is not a framework module in the architecture map: kind::chore, no per-module doc. -->
+
+    <properties>
+        <!-- Test-support artifact, not a framework module: never deployed to the registry,
+             but still installed to ~/.m2 since the src/it acceptance sandboxes resolve it from there. -->
+        <maven.deploy.skip>true</maven.deploy.skip>
+        <!-- Never published (above), so out of the OWASP Dependency-Check scan scope (project_params.md §4's "every published framework artifact"). Read directly by
+             AggregateMojo's own per-project skip check - no plugin binding needed here either. -->
+        <dependency-check.skip>true</dependency-check.skip>
+    </properties>
+
+    <dependencies>
+        <!-- The light sibling owning @Sample (FRAMEWORK-PAIRS-2: a handler compile-depends on its own
+             kekrop-<feature> lib so the annotation it handles() is always on its classpath). This is a
+             build-graph edge with no runtime counterpart — the handler never ships into the app. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-sample</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- The engine holds the handler SPI (Handler/Context) and the model builders the handler edits
+             through. It brings kekrop-bytecode and kekrop-model transitively. Compile scope: the handler runs at
+             build time inside the plugin realm, so the engine must be on its classpath there. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-engine</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+            <version>26.0.2</version>
+        </dependency>
+    </dependencies>
+
+</project>

@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.kekrop.framework</groupId>
+        <artifactId>kekrop-framework</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>kekrop-database-handler</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Kekrop Database Handler</name>
+    <description>Internal build-time part of the Kekrop database feature, resolved automatically through the Kekrop Maven plugin. You do not depend on it directly.</description>
+    <url>https://github.com/kekrop-lab/kekrop-framework-java/tree/master/kekrop-database-handler</url>
+
+    <!-- Codegen, build-time only; never ships with the app (DATABASE-HANDLER-STRUCTURE-1). -->
+
+    <properties>
+        <!-- Google Auto Service: single version for both the @AutoService marker (auto-service-annotations)
+             and the compile-time processor (auto-service) that materializes the ServiceLoader file
+             (precedent: kekrop-logger-handler). -->
+        <auto.service.version>1.1.1</auto.service.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- The YAML parser for kekrop/schema-changes/ is a BUILD-TIME dependency
+             of this handler ONLY — it never ships into the application (DATABASE-HANDLER-STRUCTURE-1).
+             SnakeYAML is used purely as a text -> Map/List reader (SchemaChangeLogParser); no custom type resolution, no Constructor subclassing. -->
+        <dependency>
+            <groupId>org.yaml</groupId>
+            <artifactId>snakeyaml</artifactId>
+            <version>2.5</version>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-engine</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-model</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- Test-only: the engine-integration oracle reflectively loads the generated <Entity>KekropAccess shell
+             and each processed entity's own <Entity>KekropRegistrar and asserts against the real core-side
+             EntityAccess/EntityRegistry/KekropEntityRegistrar contract. The once-per-JVM registrar-discovery
+             latch test that used to drive a real KekropDatabase.open(...) call from this module moved
+             entirely into kekrop-database-core's own test suite once discovery moved to ServiceLoader
+             — this module's own suites no longer call KekropDatabase.open(...) at all. Main
+             sources never depend on kekrop-database-core (codegen stays neutral) — test scope only. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-core</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- @AutoService marker only (CLASS-retention, no runtime footprint). The processor that reads it
+             and emits META-INF/services/org.kekrop.engine.Handler is wired via annotationProcessorPaths
+             below, NOT as a compile dependency (precedent: kekrop-logger-handler). -->
+        <dependency>
+            <groupId>com.google.auto.service</groupId>
+            <artifactId>auto-service-annotations</artifactId>
+            <version>${auto.service.version}</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- JUnit 5 (Jupiter) + AssertJ: the unit-test stack for the TableHandler validation-sweep oracle. -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-engine</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>3.27.7</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- ArchUnit: encodes the "generated code stays dialect-neutral" invariant
+             (DATABASE-CORE-STRUCTURE-2, DATABASE-HANDLER-STRUCTURE-7) as a green structural test — main sources never depend on
+             kekrop-database-core, only tests may (precedent: kekrop-model's own ModelArchitectureTest). -->
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit</artifactId>
+            <version>1.4.2</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- The shared bytecode verifier helper (BytecodeAssertions over ClassFile.verify), published in the
+             kekrop-bytecode test-jar: the mandatory verification gate for generated bytecode (AGENTS.md
+             Part 2 §1). -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-bytecode</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Run Google Auto Service's annotation processor at compile time so the single
+                 @AutoService(Handler.class) on TableHandler materializes
+                 META-INF/services/org.kekrop.engine.Handler, making the handler ServiceLoader-discoverable
+                 by the plugin. Modern JDKs (23+) no longer run classpath-only processors implicitly, so the
+                 processor MUST be requested explicitly via annotationProcessorPaths (precedent:
+                 kekrop-logger-handler). -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>com.google.auto.service</groupId>
+                            <artifactId>auto-service</artifactId>
+                            <version>${auto.service.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

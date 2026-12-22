@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Fail-fast oracle for the 'config-example' goal. A tiny standalone project (NOT a reactor
+         sibling of the framework build, and no kekrop dependency at all - mirrors the self-contained
+         handler-descriptor IT's shape) compiled by a real Maven via maven-invoker. Its OWN
+         META-INF/kekrop/config-descriptor.properties (part of the project's own runtime classpath once
+         compiled) is PRESENT BUT INVALID: the 'alpha.greeting' key is missing its required 'description'
+         field. KekropConfigDescriptorReader.load must reject it - KekropConfigExampleMojo wraps the
+         resulting KekropLifecycleException into a MojoExecutionException, failing the build.
+         invoker.properties requires the build to FAIL; verify.groovy greps build.log for the Mojo's own
+         wrapping message so a failure for any OTHER reason does not pass as green. -->
+
+    <groupId>org.kekrop.it</groupId>
+    <artifactId>broken-config-descriptor</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>@project.version@</version>
+                <executions>
+                    <execution>
+                        <id>kekrop-config-example</id>
+                        <!-- The Mojo's defaultPhase is process-classes; bind explicitly for clarity. -->
+                        <goals>
+                            <goal>config-example</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

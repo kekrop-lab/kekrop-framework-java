@@ -1,0 +1,2 @@
+This resource exists only so the jar is non-empty (an empty jar defeats maven-jar-plugin's own
+archive-unchanged skip across the sandbox's two 'package' passes) - never read by anything.

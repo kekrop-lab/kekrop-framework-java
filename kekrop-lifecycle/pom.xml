@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.kekrop.framework</groupId>
+        <artifactId>kekrop-framework</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>kekrop-lifecycle</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Kekrop Lifecycle</name>
+    <description>Start-up and shut-down support for an application made of independent modules: each module says what it needs, and Kekrop starts and stops them in the right order.</description>
+    <url>https://github.com/kekrop-lab/kekrop-framework-java/tree/master/kekrop-lifecycle</url>
+
+    <!-- The module contract (KekropModule, the "visiting card") and the config registry
+         (KekropModuleRegistry, "the box"). Its only kekrop dependency is kekrop-logger (and through it
+         kekrop-api): the lifecycle logs through KekropLogger (FRAMEWORK-LOGGING-3). It never depends on
+         the build-time spine or a feature module — every other module depends on this one, so a
+         dependency in the other direction would be a cycle. org.jetbrains:annotations is `provided`
+         (compile-time nullability contracts only, never a runtime dependency); JUnit5 / AssertJ are
+         test-scope only. -->
+    <dependencies>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-logger</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+            <version>26.0.2</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-engine</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>3.27.7</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+</project>

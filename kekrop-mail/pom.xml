@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.kekrop.framework</groupId>
+        <artifactId>kekrop-framework</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>kekrop-mail</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Kekrop Mail</name>
+    <description>Outgoing mail over SMTP. A message is saved in your own database transaction and sent later in the background, with retries.</description>
+    <url>https://github.com/kekrop-lab/kekrop-framework-java/tree/master/kekrop-mail</url>
+
+    <!-- Runtime module of the framework's outgoing mail (MAIL-STRUCTURE-1): the message builder,
+         KekropMail.enqueue, the outbox entity, the lifecycle module, the config-key descriptor, the SMTP connector
+         and the background sender (org.kekrop.mail.MailSender, started by the lifecycle module).
+         Ships into the app. There is no kekrop-mail-handler: mail has no annotation. The module is built
+         WITH kekrop-maven-plugin for one reason only - the outbox @Table entity needs the database codegen
+         (MAIL-OUTBOX-1) - and the plugin's config-example goal runs here too, so the mail tests can read
+         the application-side kekrop.properties.example the way an application build produces it
+         (MAIL-DESCRIPTOR-3).
+
+         Dependencies (MAIL-STRUCTURE-2): kekrop-database + kekrop-database-core (the outbox is an
+         ordinary @Table entity and the module writes it through a KekropDatabase), kekrop-lifecycle,
+         kekrop-metrics, kekrop-logger and Angus Mail, which this version uses for strict address parsing and as
+         the SMTP client of the connector (org.kekrop.mail.smtp). -->
+    <dependencies>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-core</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-lifecycle</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-metrics</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-logger</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- Angus Mail: the Jakarta Mail implementation (brings jakarta.mail-api transitively). -->
+        <dependency>
+            <groupId>org.eclipse.angus</groupId>
+            <artifactId>angus-mail</artifactId>
+            <version>2.0.5</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+            <version>26.0.2</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- Tests: the PostgreSQL dialect (and its JDBC driver) and the published testkit fixture give the
+             *IT suites a real PostgreSQL; Testcontainers is the self-starting local mode, declared here
+             because the testkit keeps it `provided` (same literal as kekrop-database-it). -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-postgres</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-testkit</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>1.21.4</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-engine</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>3.27.7</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- Reactor order for the plugin run below: the plugin resolves each handler off the descriptor of a
+             framework jar on this module's classpath (kekrop-database and kekrop-logger, the latter also through
+             kekrop-lifecycle), and a reactor build resolves them from the reactor, so the handlers must be built
+             first. 'test' scope: they never ship with the module, but the edges order them before it. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-handler</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-logger-handler</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- The database codegen over the outbox entity (generate) and the example file the mail tests
+                 read (config-example); both bound to process-classes. The handler is auto-resolved off
+                 kekrop-database's own handler descriptor. -->
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>${project.version}</version>
+                <executions>
+                    <execution>
+                        <id>kekrop-generate</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>kekrop-config-example</id>
+                        <goals>
+                            <goal>config-example</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- The *IT suites run against a real PostgreSQL, one fork, one shared schema (the same
+                 failsafe wiring as kekrop-database-it). -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <version>3.5.2</version>
+                <configuration>
+                    <forkCount>1</forkCount>
+                    <reuseForks>true</reuseForks>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

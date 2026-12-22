@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Acceptance sandbox for the descriptor contract. A tiny standalone project (NOT a reactor
+         sibling of the framework build) compiled by a real Maven via maven-invoker. It depends on NOTHING
+         kekrop and applies NO plugin: its sole job is to prove the handler descriptor
+         META-INF/kekrop/handler.properties gets its version build-stamped by Maven resource filtering.
+         verify.groovy asserts the emitted GAV and that no ${ } placeholder survived. -->
+
+    <groupId>org.kekrop.it</groupId>
+    <artifactId>handler-descriptor</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <build>
+        <plugins>
+            <!-- Pin the encoding for filtered *.properties resources to UTF-8. The propertiesEncoding
+                 parameter has no user-property binding, so it must be set as plugin configuration (not a
+                 -D property); when unset, maven-resources-plugin emits the "filtered properties files
+                 encoding not set" INFO warning. UTF-8 matches project.build.sourceEncoding. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <version>3.3.1</version>
+                <configuration>
+                    <propertiesEncoding>UTF-8</propertiesEncoding>
+                </configuration>
+            </plugin>
+        </plugins>
+        <resources>
+            <!-- Descriptor contract: the version in handler.properties is stamped by the build from
+                 ${project.version}, never hand-typed. Filtering is scoped to META-INF/kekrop/** so only the
+                 descriptor is interpolated; every other resource is copied verbatim. process-classes (the
+                 invoker goal) runs process-resources, so the stamping fires. -->
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+                <includes>
+                    <include>META-INF/kekrop/**</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>false</filtering>
+                <excludes>
+                    <exclude>META-INF/kekrop/**</exclude>
+                </excludes>
+            </resource>
+        </resources>
+    </build>
+</project>

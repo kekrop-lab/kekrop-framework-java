@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.kekrop.framework</groupId>
+        <artifactId>kekrop-framework</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>kekrop-mail-testkit</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Kekrop Mail Testkit</name>
+    <description>JUnit 5 helper for testing the mail your application queues, without an SMTP server or a background thread.</description>
+    <url>https://github.com/kekrop-lab/kekrop-framework-java/tree/master/kekrop-mail-testkit</url>
+
+    <!-- The mail feature's PUBLISHED test-support artifact (MAIL-TESTKIT-STRUCTURE-1): a JUnit 5 extension
+         over the database test kit that starts the mail module without its background sender and hands a
+         test a mailbox with queued() / deliverAll() / delivered(). An ordinary jar with src/main/java, like
+         kekrop-database-testkit: no maven.install.skip / maven.deploy.skip, so the tag `publish` job picks
+         it up with no new wiring. -->
+    <dependencies>
+        <!-- Compile scope (MAIL-TESTKIT-STRUCTURE-2): a consumer naming this module gets the mail module and
+             the test database fixture with it. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-mail</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-testkit</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- `provided`: the consumer brings its own JUnit version. -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <version>5.12.0</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+            <version>26.0.2</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- Tests only: the PostgreSQL dialect (owns the JDBC driver, MAIL-TESTKIT-STRUCTURE-2) and
+             Testcontainers, the self-starting local mode of the database fixture (same literal as
+             kekrop-mail). -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-postgres</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>1.21.4</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-engine</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>3.27.7</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- The *IT suites run against a real PostgreSQL, one fork, one shared schema (the module's
+                 consumer constraint, MAIL-TESTKIT-EXTENSION-7; same wiring as kekrop-mail). -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <version>3.5.2</version>
+                <configuration>
+                    <forkCount>1</forkCount>
+                    <reuseForks>true</reuseForks>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

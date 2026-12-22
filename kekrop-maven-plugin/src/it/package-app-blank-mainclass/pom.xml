@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Fail-fast sandbox, modelled on ../broken-descriptor's own
+         'invoker.buildResult = failure' + build.log grep pattern. mainClass is 'required = true'
+         (KekropPackageAppMojo). The whitespace-only value configured below is rejected by Maven's
+         own required-parameter validation ("missing or invalid") before execute() runs, so
+         KekropPackageAppMojo's own '.isBlank()' check is a defensive backstop that ordinary
+         <configuration> cannot reach. Either way the build fails and no jar without Main-Class is
+         produced. -->
+
+    <groupId>org.kekrop.it</groupId>
+    <artifactId>package-app-blank-mainclass</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>@project.version@</version>
+                <executions>
+                    <execution>
+                        <id>kekrop-package-app</id>
+                        <goals>
+                            <goal>package-app</goal>
+                        </goals>
+                        <configuration>
+                            <!-- A whitespace-only value, not a truly empty tag: Maven's OWN required-
+                                 parameter validation treats a truly-empty '<mainClass></mainClass>' as
+                                 itself "missing or invalid" and refuses before execute() ever runs
+                                 (verified directly), which would
+                                 test Maven's own plugin-parameter machinery, not KekropPackageAppMojo's own
+                                 code. A non-empty whitespace string passes Maven's own check and reaches
+                                 the Mojo's own '.isBlank()' rejection instead - the actual code path this
+                                 sandbox exists to prove. -->
+                            <mainClass>   </mainClass>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

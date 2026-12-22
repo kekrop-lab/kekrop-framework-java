@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.kekrop.framework</groupId>
+        <artifactId>kekrop-framework</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>kekrop-broken-sample</artifactId>
+    <packaging>jar</packaging>
+
+    <!-- Negative test-support fixture for the fail-fast oracle. A tiny light artifact that carries a
+         PRESENT-BUT-INVALID META-INF/kekrop/handler.properties (its 'handler' value is not the required three
+         non-blank colon-separated GAV segments). Declaring it as the single dependency of the broken-descriptor
+         IT sandbox drives HandlerDescriptorScanner to throw HandlerDescriptorException, which KekropMojo wraps
+         into a MojoExecutionException - proving the plugin fails the build fast on a malformed descriptor.
+
+         kind::chore test-support, NOT a framework module in the architecture map (no per-module doc). It
+         depends on nothing: the descriptor is deliberately broken, so there is nothing to compile against.
+         The descriptor is intentionally NOT resource-filtered (it carries no ${...} placeholder) so its
+         malformed value reaches the jar verbatim. -->
+
+    <properties>
+        <!-- Test-support artifact, not a framework module: never deployed to the registry,
+             but still installed to ~/.m2 since the src/it acceptance sandboxes resolve it from there. -->
+        <maven.deploy.skip>true</maven.deploy.skip>
+        <!-- Never published (above), so out of the OWASP Dependency-Check scan scope (project_params.md §4's "every published framework artifact"). Read directly by
+             AggregateMojo's own per-project skip check - no plugin binding needed here either. -->
+        <dependency-check.skip>true</dependency-check.skip>
+    </properties>
+
+</project>

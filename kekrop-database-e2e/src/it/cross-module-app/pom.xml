@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- The LOAD-BEARING acceptance sandbox for cross-module weaving: unlike src/it/sample-app (one
+         standalone project, donor and entity compiled TOGETHER), this one is itself a tiny Maven reactor
+         — donor-module and entity-module are genuinely separate compilation units, exactly reproducing
+         "a donor compiled in one module, an entity in another" (the claim the cross-module design rests
+         on). Reuses the SAME maven-invoker-plugin harness and isolated
+         local repo (kekrop-database-e2e/pom.xml's own 'install'+'run' executions,
+         localRepositoryPath=target/it-repo) that already runs sample-app; no changes needed there, since
+         cross-module-app's children need exactly the same seeded artifacts (kekrop-database,
+         kekrop-database-postgres, kekrop-maven-plugin) sample-app already seeds via extraArtifacts.
+
+         Deliberately NOT a new top-level reactor module of the framework's own build (an alternative that was
+         considered): applying kekrop-maven-plugin to a
+         module of the SAME reactor session that is currently building that very plugin is an unprecedented,
+         chicken-and-egg-risking build shape this project has consistently avoided everywhere else (kekrop-maven-plugin's
+         own src/it acceptance harness, and this module's own sample-app, both use maven-invoker's forked,
+         REAL, separate Maven process specifically to sidestep it). Nesting a genuine multi-module reactor
+         inside the SAME proven sandbox mechanism gets the identical load-bearing guarantee — donor(s) and
+         entity are separate compilation units, each donor's jar (built and woven FIRST, by ordinary Maven
+         reactor dependency ordering) is what entity-module's own compile classpath actually resolves,
+         exercising the classpath-jar neighbor-resolution fallback for real — without inventing a new,
+         riskier build pattern. No child is ever installed to (or resolved from) the real local
+         repository or any registry: like sample-app, the whole sandbox is confined to the isolated
+         localRepositoryPath the invoker plugin already sets up, so no maven.install.skip/maven.deploy.skip
+         properties are needed here (there is nothing to skip publishing — the whole tree never reaches a
+         'publishable' repository at all). Version pin 3.9.0 (kekrop-database-e2e/pom.xml) is exactly the
+         first release documenting multi-module IT-project support (its own plugin.xml: "collectedProjects
+         ... Projects that are cloned undergo some filtering ... they are all filtered" — the whole module
+         tree, not only the top-level pom.xml, is discovered and @...@-filtered on clone).
+
+         audit-donor-module is the THIRD reactor child, added alongside
+         donor-module/entity-module rather than folded into either: it proves the SAME cross-module
+         mechanism for the built-in row-timestamp flags specifically, with its own donor
+         (AuditedRelic, @TableSuperclass(createdAt = true, updatedAt = true), no @Table of its own) kept
+         independent of donor-module's own Base/Creature hook-order chain so neither fixture perturbs the
+         other's assertions. entity-module depends on BOTH donor-module and audit-donor-module.
+
+         second-entity-module is a FOURTH reactor child, and a genuinely
+         different case from the three above: it declares its OWN @Table entity (Note), under its own
+         package root, with NO relation whatsoever to donor-module/audit-donor-module/entity-module — it
+         does not extend anything from either donor and shares no package with entity-module. Its only
+         connection to the rest of this sandbox is being woven onto the SAME combined classpath as
+         entity-module inside the fifth reactor child, app. app is the actual regression
+         oracle for multi-module entity discovery: it depends on BOTH entity-module and second-entity-module and runs its own *IT suite
+         against the combined classpath — mirroring a consumer's own assembly-module
+         AppAssemblyIT shape — proving that a SECOND, wholly independent
+         entity-declaring module's registrar is actually discovered alongside the first, not silently
+         dropped the way a fixed-name Class.forName lookup would have dropped it. -->
+
+    <groupId>org.kekrop.it.cross</groupId>
+    <artifactId>cross-module-app</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>donor-module</module>
+        <module>audit-donor-module</module>
+        <module>entity-module</module>
+        <module>second-entity-module</module>
+        <module>app</module>
+    </modules>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+</project>

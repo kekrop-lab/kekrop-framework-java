@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Fail-fast oracle for the broken-descriptor case. A tiny standalone project (NOT a reactor
+         sibling of the framework build) compiled by a real Maven via maven-invoker. Its single dependency,
+         kekrop-broken-sample, ships a PRESENT-BUT-INVALID META-INF/kekrop/handler.properties. When the plugin
+         scans the project dependencies it must reject the malformed descriptor: HandlerDescriptorScanner
+         throws HandlerDescriptorException and KekropMojo wraps it into a MojoExecutionException, failing the
+         build. invoker.properties requires the build to FAIL; verify.groovy greps build.log for the Mojo's
+         'invalid handler descriptor' message so a failure for any OTHER reason does not pass as green. -->
+
+    <groupId>org.kekrop.it</groupId>
+    <artifactId>broken-descriptor</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <!-- The ONLY declared dependency: a light artifact carrying a malformed handler descriptor. The
+             plugin scans it and fails fast. Version is filtered in from the outer build so the isolated IT
+             repo resolves the freshly-installed artifact. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-broken-sample</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>@project.version@</version>
+                <executions>
+                    <execution>
+                        <id>kekrop-generate</id>
+                        <!-- The Mojo's defaultPhase is process-classes; bind explicitly for clarity. -->
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

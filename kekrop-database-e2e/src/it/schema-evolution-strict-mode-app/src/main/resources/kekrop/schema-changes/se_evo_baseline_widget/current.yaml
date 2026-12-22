@@ -1,0 +1,2 @@
+- id: rename-legacy-name
+  rename-column: {table: kekrop_se_evo_baseline_widget, from: legacy_name, to: name}

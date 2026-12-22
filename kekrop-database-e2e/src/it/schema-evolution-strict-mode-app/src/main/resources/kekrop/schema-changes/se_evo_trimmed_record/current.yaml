@@ -1,0 +1,2 @@
+- id: drop-trimmed-record-legacy-column
+  drop-column: {table: kekrop_se_evo_trimmed_record, column: legacy}

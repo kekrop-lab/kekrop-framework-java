@@ -1,0 +1,698 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Build configuration shared with every kekrop-lab Java project (compiler gate, surefire, flatten,
+         Spotless format gate, dependency-check management). The version is the vendored agent-core tag
+         (.claude/stack/java/maven-parent.md); raise it together with every re-vendor. Resolved from the
+         project registry through the settings of .ci/settings.xml (INFRA-REGISTRY-6), never a sibling checkout. -->
+    <parent>
+        <groupId>com.kekrop-lab.agent-core</groupId>
+        <artifactId>agent-core-parent</artifactId>
+        <version>2.39.2</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>org.kekrop.framework</groupId>
+    <artifactId>kekrop-framework</artifactId>
+    <version>${revision}</version>
+    <packaging>pom</packaging>
+
+    <!-- Project metadata every published POM must carry (Maven Central requirements, Task #1053). The
+         published URLs name the GitHub repository. Maven appends the module's artifactId to an inherited
+         url and scm, so every module sets its own url and the scm element below switches the appending
+         off (child.scm.*.inherit.append.path="false"): the effective values of a module are exactly these. -->
+    <name>Kekrop Framework</name>
+    <description>Kekrop lets you write features as annotations on your Java classes and adds the code for them while you build, with no reflection and no runtime agent. This is the parent of all Kekrop modules.</description>
+    <url>https://github.com/kekrop-lab/kekrop-framework-java</url>
+    <licenses>
+        <license>
+            <name>Apache License, Version 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+    <developers>
+        <developer>
+            <name>Andrei Lomakin</name>
+        </developer>
+    </developers>
+    <scm child.scm.connection.inherit.append.path="false"
+         child.scm.developerConnection.inherit.append.path="false"
+         child.scm.url.inherit.append.path="false">
+        <connection>scm:git:https://github.com/kekrop-lab/kekrop-framework-java.git</connection>
+        <developerConnection>scm:git:git@github.com:kekrop-lab/kekrop-framework-java.git</developerConnection>
+        <url>https://github.com/kekrop-lab/kekrop-framework-java</url>
+    </scm>
+    <modules>
+        <module>kekrop-api</module>
+        <module>kekrop-paging</module>
+        <module>kekrop-lifecycle</module>
+        <module>kekrop-metrics</module>
+        <module>kekrop-monitor</module>
+        <module>kekrop-model</module>
+        <module>kekrop-bytecode</module>
+        <module>kekrop-engine</module>
+        <module>kekrop-maven-plugin</module>
+        <module>kekrop-sample</module>
+        <module>kekrop-sample-handler</module>
+        <module>kekrop-broken-sample</module>
+        <module>kekrop-logger</module>
+        <module>kekrop-logger-handler</module>
+        <module>kekrop-database</module>
+        <module>kekrop-database-core</module>
+        <module>kekrop-database-postgres</module>
+        <module>kekrop-database-handler</module>
+        <module>kekrop-database-it</module>
+        <module>kekrop-database-testkit</module>
+        <module>kekrop-web</module>
+        <module>kekrop-web-core</module>
+        <module>kekrop-web-handler</module>
+        <module>kekrop-web-idempotency</module>
+        <module>kekrop-enum-code</module>
+        <module>kekrop-reference</module>
+        <module>kekrop-reference-handler</module>
+        <module>kekrop-mail</module>
+        <module>kekrop-mail-testkit</module>
+        <module>kekrop-scheduler</module>
+        <module>kekrop-scheduler-handler</module>
+    </modules>
+
+    <profiles>
+        <!-- INFRA-BUILD-5: active only when KEKROP_INVOKER_SEED_REPO is set. Points every maven-invoker
+             sandbox build (the src/it suites) at .mvn/invoker-seed-settings.xml, which adds that local
+             directory as the first repository, ahead of Maven Central, so the sandboxes ask Central only
+             for what the directory lacks (.mvn/seed-invoker-repo.sh fills it from the sandboxes' own
+             downloads). The property is read by the invoker plugin's settingsFile parameter, so no
+             module pom changes. -->
+        <profile>
+            <id>invoker-seed-repo</id>
+            <activation>
+                <property>
+                    <name>env.KEKROP_INVOKER_SEED_REPO</name>
+                </property>
+            </activation>
+            <properties>
+                <invoker.settingsFile>${maven.multiModuleProjectDirectory}/.mvn/invoker-seed-settings.xml</invoker.settingsFile>
+            </properties>
+        </profile>
+        <!-- Off by default (INFRA-BUILD-4): a plain 'mvn verify'
+             (and every ordinary MR pipeline) never builds kekrop-database-e2e. The module hosts the
+             database-controller feature's standing end-to-end oracle, which needs a real PostgreSQL —
+             not every build has one, so it is opt-in via '-Pdatabase-e2e', wired into the dedicated
+             CI job (.gitlab-ci.yml, job 'database-e2e') that carries its own postgres service. The
+             profile's ONLY effect is adding the module below; it declares no properties/plugins of its
+             own. -->
+        <profile>
+            <id>database-e2e</id>
+            <modules>
+                <module>kekrop-database-e2e</module>
+            </modules>
+        </profile>
+        <!-- Off by default (INFRA-BUILD-4), same mechanism as the
+             'database-e2e' profile above: a plain 'mvn verify' (and every ordinary MR pipeline) never
+             builds kekrop-web-e2e. The module hosts the boxed web feature's standing end-to-end oracle —
+             a real sample application, built by the real plugin with the real handler, then exercised
+             over real HTTP against the started server — which is meaningfully slower than the rest of
+             the reactor's 'mvn verify', so it is opt-in via '-Pweb-e2e', wired into the dedicated CI job
+             (.gitlab-ci.yml, job 'web-e2e'). Like 'database-e2e' its job carries the PostgreSQL service: the
+             @Idempotent sandbox (idempotent-app) runs against a real PostgreSQL, the other sandboxes need only a real
+             Maven + JDK. The profile's ONLY effect is adding the module below; it declares no properties/plugins of
+             its own. -->
+        <profile>
+            <id>web-e2e</id>
+            <modules>
+                <module>kekrop-web-e2e</module>
+            </modules>
+        </profile>
+        <!-- Off by default (INFRA-BUILD-4), same mechanism as the 'database-e2e' profile above: a plain
+             'mvn verify' (and every ordinary MR pipeline) never builds kekrop-mail-e2e. The module hosts the
+             mail feature's standing end-to-end oracle, which needs a real PostgreSQL and a real Mailpit SMTP
+             catcher, so it is opt-in via '-Pmail-e2e', wired into the dedicated CI job (.gitlab-ci.yml, job
+             'mail-e2e'). The profile's ONLY effect is adding the module below; it declares no
+             properties/plugins of its own. -->
+        <profile>
+            <id>mail-e2e</id>
+            <modules>
+                <module>kekrop-mail-e2e</module>
+            </modules>
+        </profile>
+        <!-- Off by default (INFRA-BUILD-4), same mechanism as the 'mail-e2e' profile above: a plain
+             'mvn verify' never builds kekrop-scheduler-e2e, whose invoker sandboxes are meaningfully slower
+             than the rest of the reactor. The module needs no database and no external service. The
+             profile's ONLY effect is adding the module below; it declares no properties/plugins of its
+             own ('-Pscheduler-e2e'). -->
+        <profile>
+            <id>scheduler-e2e</id>
+            <modules>
+                <module>kekrop-scheduler-e2e</module>
+            </modules>
+        </profile>
+        <!-- Release publication (Task #1055), two profiles, both off by default so an ordinary 'mvn verify' and
+             a developer machine need no key. The publish job runs '-Prelease-artifacts,release-signing'; the
+             release-checkpoint job javadoc-check runs only '-Prelease-artifacts' and needs no key.
+             release-artifacts gives every published module a -sources.jar and a real -javadoc.jar. Javadoc runs
+             doclint with everything but 'missing' (an undocumented member is not an error; a broken tag,
+             reference or HTML is). Modules with maven.deploy.skip=true (test-support artifacts) are skipped.
+             release-signing adds a PGP .asc for every file deploy uploads (main jar, sources, javadoc, test jar,
+             flattened pom, the kekrop-database agent-layer zip) with the maven-gpg-plugin 'bc' signer
+             (BouncyCastle, no gpg binary needed in the build image): the armored private key comes from the
+             environment variable MAVEN_GPG_KEY and its passphrase from MAVEN_GPG_PASSPHRASE, never from a file
+             in the checkout or the command line. Check a deployed repository with
+             build-support/CheckPublishedArtifacts.java. -->
+        <profile>
+            <id>release-artifacts</id>
+            <build>
+                <plugins>
+                    <!-- The license text inside the sources and Javadoc jars too (the published-metadata check
+                         demands META-INF/LICENSE in every jar, Task #1053). The sources jar packs the project's
+                         resources, so the root LICENSE is added as one more resource for META-INF; the Javadoc jar
+                         packs the generated apidocs directory, so the same file is copied into it before packaging. -->
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>build-helper-maven-plugin</artifactId>
+                        <version>3.6.1</version>
+                        <executions>
+                            <execution>
+                                <id>license-into-sources-jar</id>
+                                <phase>generate-resources</phase>
+                                <goals>
+                                    <goal>add-resource</goal>
+                                </goals>
+                                <configuration>
+                                    <resources>
+                                        <resource>
+                                            <directory>${maven.multiModuleProjectDirectory}</directory>
+                                            <targetPath>META-INF</targetPath>
+                                            <includes>
+                                                <include>LICENSE</include>
+                                            </includes>
+                                        </resource>
+                                    </resources>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-resources-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>license-into-javadoc-jar</id>
+                                <phase>prepare-package</phase>
+                                <goals>
+                                    <goal>copy-resources</goal>
+                                </goals>
+                                <configuration>
+                                    <skip>${maven.deploy.skip}</skip>
+                                    <outputDirectory>${project.build.directory}/reports/apidocs/META-INF</outputDirectory>
+                                    <resources>
+                                        <resource>
+                                            <directory>${maven.multiModuleProjectDirectory}</directory>
+                                            <includes>
+                                                <include>LICENSE</include>
+                                            </includes>
+                                        </resource>
+                                    </resources>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-source-plugin</artifactId>
+                        <version>3.3.1</version>
+                        <configuration>
+                            <skipSource>${maven.deploy.skip}</skipSource>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>attach-sources</id>
+                                <goals>
+                                    <goal>jar-no-fork</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-javadoc-plugin</artifactId>
+                        <version>3.12.0</version>
+                        <configuration>
+                            <skip>${maven.deploy.skip}</skip>
+                            <doclint>all,-missing</doclint>
+                            <failOnError>true</failOnError>
+                            <failOnWarnings>false</failOnWarnings>
+                            <quiet>true</quiet>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>attach-javadocs</id>
+                                <goals>
+                                    <goal>jar</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <profile>
+            <id>release-signing</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-gpg-plugin</artifactId>
+                        <version>3.2.8</version>
+                        <configuration>
+                            <signer>bc</signer>
+                            <skip>${maven.deploy.skip}</skip>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>sign-artifacts</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>sign</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <!-- Upload to Maven Central (Task #1056), active only when named: an ordinary build needs neither the plugin
+             nor a token. The plugin is a build EXTENSION: it replaces the deploy of every module with a staging step and
+             sends ONE bundle (every module that does not set maven.deploy.skip, with checksums) as one deployment at the
+             end of the reactor. The credentials come from the server entry `central` of the settings file the CI job
+             generates (build-support/central-upload.sh), never from this pom.
+             - waitUntil=validated: the build waits until the portal reports the deployment VALIDATED and fails with the
+               portal's reason when it is rejected; it never waits for PUBLISHED.
+             - autoPublish=false, with no switch: the plugin ALWAYS uploads user-managed. An automatic release is the job's
+               own step after the bundle was compared with the checked set (build-support/central-upload.sh), never the
+               portal's, because a published version can never be taken back.
+             - skipPublishing=${maven.deploy.skip}: the plugin does NOT read maven.deploy.skip on its own (verified on the
+               generated bundle: the test rigs and samples that set it were bundled, unsigned, without sources and
+               Javadoc); its own switch skipPublishing leaves a module out of the bundle, fed by the same property, so
+               the one declaration (a module sets maven.deploy.skip) decides signing, sources, guards and bundle alike.
+             - kekrop.central.baseUrl: the portal address; changed only by the local fake-server proof of the job. -->
+        <profile>
+            <id>central-publishing</id>
+            <properties>
+                <kekrop.central.baseUrl>https://central.sonatype.com</kekrop.central.baseUrl>
+            </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <version>0.12.0</version>
+                        <extensions>true</extensions>
+                        <configuration>
+                            <publishingServerId>central</publishingServerId>
+                            <centralBaseUrl>${kekrop.central.baseUrl}</centralBaseUrl>
+                            <autoPublish>false</autoPublish>
+                            <waitUntil>validated</waitUntil>
+                            <deploymentName>Kekrop Framework ${project.version}</deploymentName>
+                            <skipPublishing>${maven.deploy.skip}</skipPublishing>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+
+    <properties>
+        <!-- Read by the release-artifacts and release-signing profiles' skip switches; a module that is not published
+             overrides it with true (its own pom). -->
+        <maven.deploy.skip>false</maven.deploy.skip>
+        <!-- Single source of truth for the reactor version (Maven CI-friendly ${revision}).
+             Every module inherits it via <parent><version>${revision}</version> and every
+             intra-reactor dependency resolves it through ${project.version}. The published poms
+             carry a LITERAL version because flatten-maven-plugin (inherited from agent-core-parent) rewrites ${revision}
+             away at install/deploy time. Bump this one line to cut a new version. -->
+        <revision>0.45.0</revision>
+        <!-- OWASP dependency-check-maven version (INFRA-DEPCHECK-1). Differs from the parent's default
+             (12.2.2) on purpose: 13.x requires an NVD API key and this project has one. Bumped
+             deliberately, never left floating. -->
+        <dependency-check.version>13.0.0</dependency-check.version>
+        <!-- exec-maven-plugin: drives the build-time array-nullability guard (INFRA-QODANA-9) via the
+             JDK single-file source launcher; see the plugin block under <build><plugins> below. -->
+        <exec.maven.plugin.version>3.1.0</exec.maven.plugin.version>
+        <!-- maven-enforcer-plugin / maven-assembly-plugin: single-source versions for the agent-layer
+             packaging recipe (.claude/stack/java/agent-layer.md "Enabling packaging").
+             Used from kekrop-database/pom.xml only; declared here so a future second producer module
+             reuses the same pinned versions rather than re-choosing them. -->
+        <maven.enforcer.plugin.version>3.5.0</maven.enforcer.plugin.version>
+        <maven.assembly.plugin.version>3.7.1</maven.assembly.plugin.version>
+        <!-- Differs from the parent's default (17): the reactor compiles at Java 25 (INFRA-BUILD-2). -->
+        <maven.compiler.release>25</maven.compiler.release>
+        <!-- Micrometer: single source of truth for the metrics engine's own version
+             (METRICS-BUILD-1). kekrop-metrics is the only module that imports a
+             Micrometer type directly; every other module reaches metrics only through
+             KekropMetrics's own API, so this property exists purely to keep micrometer-core and
+             micrometer-registry-prometheus locked to one version. -->
+        <micrometer.version>1.13.6</micrometer.version>
+        <!-- The framework's GitLab Maven Package Registry endpoint (this project's own registry — the
+             group-level read endpoint is wired separately, INFRA-REGISTRY-6). Defaults to the host-mapped
+             localhost form for a developer machine; a CI container overrides it with the in-network
+             'http://gitlab:8929/...' form via -Dkekrop.deploy.repository.url=... (INFRA-REGISTRY-8). Releases
+             only: see the <distributionManagement> block below — there is deliberately no
+             <snapshotRepository>, so a -SNAPSHOT build has nowhere to 'mvn deploy' to. -->
+        <kekrop.deploy.repository.url>http://localhost:8929/api/v4/projects/1/packages/maven</kekrop.deploy.repository.url>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <!-- Pin the Micrometer artifacts at a single version (VERSION only; kekrop-metrics keeps
+                 declaring the artifacts and their own scope). -->
+            <dependency>
+                <groupId>io.micrometer</groupId>
+                <artifactId>micrometer-core</artifactId>
+                <version>${micrometer.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.micrometer</groupId>
+                <artifactId>micrometer-registry-prometheus</artifactId>
+                <version>${micrometer.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <!-- Publish target (replaces the parent's CI-variable-derived one): the project's own GitLab Maven Package Registry (INFRA-BUILD-3). Releases
+         only — deliberately NO <snapshotRepository>: a -SNAPSHOT build has
+         no remote to 'mvn deploy' to, by construction, rather than by remembered discipline. The URL
+         is a property (see <properties> above) so a CI container can override it with the in-network
+         host form; kekrop-sample/kekrop-sample-handler/kekrop-broken-sample opt out of this via
+         maven.deploy.skip (their own poms) since they are test-support artifacts, not framework
+         modules. -->
+    <distributionManagement>
+        <repository>
+            <id>gitlab-maven</id>
+            <url>${kekrop.deploy.repository.url}</url>
+        </repository>
+    </distributionManagement>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <!-- OWASP Dependency-Check (INFRA-DEPCHECK-1): agent-core-parent manages the plugin (version
+                     property, failBuildOnCVSS 7, skipTestScope, suppressionFile, NVD key variable name) and
+                     binds nothing, so it still never runs in `mvn verify`. Only the report formats stay
+                     local: the parent sets none, and `<format>HTML,JSON</format>` (one comma-delimited
+                     string) does NOT work through XML <configuration> (INFRA-DEPCHECK-5) - the array-typed
+                     `<formats>` element is the correct shape for more than one format. -->
+                <plugin>
+                    <groupId>org.owasp</groupId>
+                    <artifactId>dependency-check-maven</artifactId>
+                    <configuration>
+                        <formats>
+                            <format>HTML</format>
+                            <format>JSON</format>
+                        </formats>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+        <plugins>
+            <!-- Self-contained published POMs. agent-core-parent already activates flatten-maven-plugin with
+                 flattenMode resolveCiFriendliesOnly, which only replaces ${revision}: the published POM of
+                 every module would still name agent-core-parent as its (root: direct) parent and would
+                 carry the private deploy URL, so a consumer outside this GitLab could not resolve it. This
+                 block changes only the mode: 'ossrh' writes the effective model into the published POM
+                 (parent chain inlined, dependency versions/scopes/optional/exclusions resolved, and the
+                 name/description/url/licenses/developers/scm metadata kept) and drops what a consumer must
+                 never see (parent, pluginManagement, build, profiles, distributionManagement, properties).
+                 The source POMs keep agent-core-parent; only the flattened, published copy
+                 (.flattened-pom.xml, installed and deployed in place of the source POM) is parent-free.
+                 Checked by build-support/CheckPublishedPoms.java. -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>flatten-maven-plugin</artifactId>
+                <configuration>
+                    <flattenMode>ossrh</flattenMode>
+                </configuration>
+            </plugin>
+            <!-- The license text inside every published jar (Task #1053): copies the root LICENSE into
+                 META-INF of the module's own classes, so the main jar of every module carries it. Inherited
+                 by every module and independent of any <resources> a module declares. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <version>3.3.1</version>
+                <executions>
+                    <execution>
+                        <id>license-into-jar</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>copy-resources</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${project.build.outputDirectory}/META-INF</outputDirectory>
+                            <resources>
+                                <resource>
+                                    <directory>${maven.multiModuleProjectDirectory}</directory>
+                                    <includes>
+                                        <include>LICENSE</include>
+                                    </includes>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- Array-nullability guard (INFRA-QODANA-9) — a permanent build-time guard
+                 against the `@NotNull byte[]` regression. org.jetbrains.annotations.@NotNull /
+                 @Nullable are TYPE_USE; in the modifier position `@NotNull byte[]` binds to the
+                 COMPONENT (`(@NotNull byte)[]`), so on a primitive the array's own nullability contract
+                 is silently absent — the annotation is meaningless there and the shape is unconditionally
+                 a defect. The correct form is the array-type position `byte @NotNull []`. javac
+                 accepts the buggy form silently; before this guard only a manual Qodana run ever caught
+                 it. This makes it a checked-not-remembered gate on every `mvn` build.
+
+                 Mechanism: the JDK single-file source launcher runs build-support/CheckArrayNullability.java
+                 (a cross-platform build helper, NOT a compiled module) over every module's
+                 **/src/main/java/**/*.java AND **/src/test/java/**/*.java, EXCLUDING
+                 the whole kekrop-maven-plugin/src/main tree, checked unconditionally before any
+                 src/main-vs-src/test matching (INFRA-QODANA-11: the array-type position is
+                 unbuildable there because maven-plugin-plugin's QDox parser hard-errors on a type
+                 annotation in that position; QDox/maven-plugin-plugin:descriptor parses only main
+                 sources, so kekrop-maven-plugin/src/test carries no such reason and IS scanned like
+                 every other module's test tree). Every directory literally named `target` (build output,
+                 including maven-invoker-plugin's src/it sandbox clones) and the whole .claude/ tree
+                 (agent worktree checkouts) are pruned at the walk itself and never scanned. It matches
+                 ONLY the primitive-component modifier form and prints each offending file:line before
+                 failing.
+
+                 inherited=false + bound to the root aggregator's `validate` phase => it runs exactly ONCE
+                 over the whole tree at the very start of any build (validate is the first lifecycle phase),
+                 not once per module. The regex deliberately does NOT match the correct array-type position,
+                 varargs (`@NotNull int...`), reference components (`@NotNull Label[]`, legal per-element
+                 annotation, left to manual review), or Javadoc refs (`{@code byte[]}`). -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>${exec.maven.plugin.version}</version>
+                <inherited>false</inherited>
+                <executions>
+                    <execution>
+                        <id>check-array-nullability</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>${java.home}/bin/java</executable>
+                            <arguments>
+                                <argument>${project.basedir}/build-support/CheckArrayNullability.java</argument>
+                                <argument>${project.basedir}</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <!-- Runtime-logging guard (FRAMEWORK-LOGGING-2): fails the build when the production code of
+                         a runtime module logs other than through KekropLogger (System.out/err,
+                         System.getLogger, java.util.logging, a logging framework used directly).
+                         Same mechanism as the array-nullability guard above: a JDK single-file source
+                         program (build-support/CheckRuntimeLogging.java), run once over the whole tree at
+                         the root's `validate` phase, so every ordinary reactor `mvn verify` enforces it.
+                         Exempt modules and the one exempt JDBC signature are named in the program itself.
+                         The self-test execution proves the guard both ways on a throwaway tree (fails on a
+                         forbidden call, passes on a clean one) on every build. -->
+                    <execution>
+                        <id>check-runtime-logging-self-test</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>${java.home}/bin/java</executable>
+                            <arguments>
+                                <argument>${project.basedir}/build-support/CheckRuntimeLogging.java</argument>
+                                <argument>--self-test</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <!-- Published-metadata check self-test (Task #1053): proves build-support/CheckPublishedMetadata.java
+                         passes a good fixture and reports each defect kind, so the check cannot rot. The check
+                         itself needs a deployed directory and is run by the release publishing job. -->
+                    <execution>
+                        <id>check-published-metadata-self-test</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>${java.home}/bin/java</executable>
+                            <arguments>
+                                <argument>${project.basedir}/build-support/CheckPublishedMetadata.java</argument>
+                                <argument>--self-test</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <!-- Published-POM check self-test (Task #1054): proves build-support/CheckPublishedPoms.java
+                         passes a clean POM and flags agent-core and localhost, so the check cannot rot. The
+                         check itself needs a deployed directory. -->
+                    <execution>
+                        <id>check-published-poms-self-test</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>${java.home}/bin/java</executable>
+                            <arguments>
+                                <argument>${project.basedir}/build-support/CheckPublishedPoms.java</argument>
+                                <argument>--self-test</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <!-- Published-artifacts check (Task #1055): proves on every build, on a throwaway tree, that
+                         build-support/CheckPublishedArtifacts.java fails on a missing sources jar, Javadoc jar or
+                         signature and passes a complete set, so it cannot rot unseen between releases. -->
+                    <execution>
+                        <id>check-published-artifacts-self-test</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>${java.home}/bin/java</executable>
+                            <arguments>
+                                <argument>${project.basedir}/build-support/CheckPublishedArtifacts.java</argument>
+                                <argument>--self-test</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <!-- Central Portal helper self-test (Task #1056): proves build-support/CentralPortal.java (the state,
+                         drop and already-published logic of the central-publish and central-rehearsal jobs) against a
+                         throwaway local HTTP server on every build: validated, rejected, still validating, drop refused,
+                         already published, unreachable. The program itself talks to the real portal only in those jobs. -->
+                    <execution>
+                        <id>central-portal-self-test</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>${java.home}/bin/java</executable>
+                            <arguments>
+                                <argument>${project.basedir}/build-support/CentralPortal.java</argument>
+                                <argument>--self-test</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <!-- GitHub API helper self-test (Task #1058): proves build-support/GithubApi.java (the repository, Release
+                         and GitLab-notes questions of the github-publish and github-rehearsal jobs) against a throwaway
+                         local HTTP server on every build: there / not there / unknown told apart (a rejected credential, a
+                         failing API, a redirect and an unreachable host are never read as "not there"), a body that needs
+                         escaping, drafts deleted only by exact tag, the credential never printed. The program talks to the
+                         real GitHub only in those jobs. -->
+                    <execution>
+                        <id>github-api-self-test</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>${java.home}/bin/java</executable>
+                            <arguments>
+                                <argument>${project.basedir}/build-support/GithubApi.java</argument>
+                                <argument>--self-test</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <!-- Publication scan self-test (Task #1058): proves build-support/PublishScan.java (the project's own rules
+                         of the scan of the published tree and of the release notes) on a throwaway tree: each rule finds its
+                         planted value, the accepted list accepts narrowly and refuses a stale or reasonless entry, and no
+                         finding prints its text. -->
+                    <execution>
+                        <id>publish-scan-self-test</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>${java.home}/bin/java</executable>
+                            <arguments>
+                                <argument>${project.basedir}/build-support/PublishScan.java</argument>
+                                <argument>--self-test</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <!-- README guard (Task #1057): build-support/CheckReadmes.java keeps the READMEs true. Every public
+                         annotation of a published module is named in that module's README, no README/REFERENCE/
+                         SCHEMA-CHANGES/HANDLERS file holds a fact ID, a tracker number or a version-history passage,
+                         every relative link and anchor resolves, and every kekrop.version shown is one released
+                         version. The self-test proves each rule can fail on a throwaway tree; the second execution
+                         scans the real tree. Both run in `validate`, take about two seconds and touch no module. -->
+                    <execution>
+                        <id>check-readmes-self-test</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>${java.home}/bin/java</executable>
+                            <arguments>
+                                <argument>${project.basedir}/build-support/CheckReadmes.java</argument>
+                                <argument>--self-test</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>check-readmes</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>${java.home}/bin/java</executable>
+                            <arguments>
+                                <argument>${project.basedir}/build-support/CheckReadmes.java</argument>
+                                <argument>${project.basedir}</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>check-runtime-logging</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>${java.home}/bin/java</executable>
+                            <arguments>
+                                <argument>${project.basedir}/build-support/CheckRuntimeLogging.java</argument>
+                                <argument>${project.basedir}</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

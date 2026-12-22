@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.kekrop.it.cross</groupId>
+        <artifactId>cross-module-app</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <!-- The SECOND, wholly independent entity-declaring module on
+         cross-module-app's combined classpath: its own @Table entity (Note), in its own package root,
+         with no relation to donor-module/audit-donor-module/entity-module at all (no shared donor, no
+         shared package). The only thing it shares with entity-module is being woven onto the SAME
+         classpath inside the sibling reactor child, app — the actual regression oracle
+         (app/AppAssemblyIT). With a fixed-name registrar, every entity-declaring module's codegen emitted
+         the SAME fixed-name org.kekrop.database.generated.KekropRegistrar, resolved by a single
+         Class.forName: on a classpath already carrying entity-module's generated registrar, this
+         module's own registrar would never have been loaded at all, and Note would silently never have
+         been registered or given a table. The generated registrar is per-entity and
+         discovered via ServiceLoader, so both this module's and entity-module's registrars coexist. -->
+
+    <artifactId>second-entity-module</artifactId>
+    <packaging>jar</packaging>
+
+    <dependencies>
+        <!-- Brings @Table/@Attribute/@Index/KekropEntity, exactly like entity-module's own edge. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+        <!-- The chosen Dialect module (DATABASE-POSTGRES-STRUCTURE-1): brings
+             kekrop-database-core in transitively, plus the PostgresDialect ServiceLoader registration
+             this sandbox's test code auto-selects at open(...) time, plus the real PostgreSQL JDBC
+             driver — same precedent as entity-module/sample-app. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-postgres</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+            <version>26.0.2</version>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>@project.version@</version>
+                <executions>
+                    <execution>
+                        <id>kekrop-generate</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

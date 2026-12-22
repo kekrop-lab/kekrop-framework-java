@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Acceptance sandbox for the kekrop-maven-plugin 'generate-test' goal, from the boxed web feature's
+         own side. A tiny standalone project (NOT a reactor sibling of the
+         framework build) compiled by a real Maven via maven-invoker: a @Route controller, a @StatusCode/
+         @ErrorCode refusal exception and an @Intercepts interceptor are declared under src/test/java ONLY
+         - there is no production route, no src/main at all. The project enables ONLY the plugin's
+         'generate-test' execution (never 'generate' - there is nothing under src/main to weave). A plain
+         JUnit 5 test (surefire, under src/test/java) starts a real KekropWeb server in-process on an
+         ephemeral port, once process-test-classes has woven target/test-classes, and asserts over real
+         HTTP that the interceptor ran (its produced identity is threaded into the route) and that its
+         refusal path maps to the declared @StatusCode/@ErrorCode. verify.groovy asserts the surefire run
+         itself succeeded and that the built main jar carries no route registrar - the woven test route
+         never reaches the packaged artifact. kekrop-web-handler is resolved by the plugin through the
+         descriptor of kekrop-web and listed nowhere in this POM, for generate-test
+         as for generate. -->
+
+    <groupId>org.kekrop.it.web</groupId>
+    <artifactId>test-route</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <!-- test scope: every reference to these lives under src/test/java only - there is no src/main at
+             all in this fixture, so a wider scope would misstate what this project actually needs. Version
+             is filtered in from the outer build so the isolated IT repo resolves the freshly-installed
+             artifact (invoker convention). -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-web</artifactId>
+            <version>@project.version@</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-web-core</artifactId>
+            <version>@project.version@</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+            <version>26.0.2</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-engine</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>3.27.7</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>@project.version@</version>
+                <executions>
+                    <execution>
+                        <id>kekrop-generate-test</id>
+                        <!-- The Mojo's defaultPhase is process-test-classes; bind explicitly for clarity.
+                             Deliberately no 'generate' execution here: there is no src/main to weave. -->
+                        <goals>
+                            <goal>generate-test</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- Runs the JUnit 5 TestRouteEndpointTest over real HTTP against the woven test route, once
+                 process-test-classes (above) has already run - surefire's own 'test' phase falls later in
+                 the default lifecycle. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.2</version>
+            </plugin>
+        </plugins>
+    </build>
+</project>

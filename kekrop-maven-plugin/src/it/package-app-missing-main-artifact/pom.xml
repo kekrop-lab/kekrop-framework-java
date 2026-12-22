@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Fail-fast sandbox, modelled on ../seal-schema-changes-no-actions's own
+         "declare the plugin with no <executions>, invoke the goal directly by name" pattern.
+         'kekrop:package-app' is invoked directly (invoker.properties), never through the 'package' phase -
+         so maven-jar-plugin never runs and project.getArtifact().getFile() is null when
+         KekropPackageAppMojo executes. The design says this must fail with a clear message, never silently
+         produce nothing (the exact scenario the Mojo's own error text names: "run it after) the 'package'
+         phase, e.g. 'mvn package'"). -->
+
+    <groupId>org.kekrop.it</groupId>
+    <artifactId>package-app-missing-main-artifact</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <build>
+        <plugins>
+            <!-- Declared with NO <executions>: 'package-app' is invoked directly by goal name
+                 (invoker.properties), never bound to any lifecycle phase. Declaring the plugin here only
+                 pins its version for the direct CLI goal invocation below. -->
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>@project.version@</version>
+                <configuration>
+                    <mainClass>org.kekrop.it.DoesNotMatter</mainClass>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

@@ -1,0 +1,2 @@
+- id: rename-widget-legacy-to-renamed
+  rename-table: {from: kekrop_se_evo_widget_legacy, to: kekrop_se_evo_widget_renamed}

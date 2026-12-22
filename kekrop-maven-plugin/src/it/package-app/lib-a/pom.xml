@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- One of the package-app sandbox's two "same-named META-INF resource" fixtures: ships a
+         META-INF/services/org.kekrop.lifecycle.KekropModule provider (AlphaModule, id 'lib-a') and one
+         META-INF/kekrop/config-descriptor.properties key ('liba.greeting'). Declared as an ORDINARY
+         (compile-scope) dependency of ../app. -->
+
+    <groupId>org.kekrop.it</groupId>
+    <artifactId>package-app-lib-a</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <!-- KekropModule (the ServiceLoader-discovered provider contract) - version filtered in from the
+             outer build so the isolated IT repo resolves the freshly-installed framework artifact. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-lifecycle</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+    </dependencies>
+</project>

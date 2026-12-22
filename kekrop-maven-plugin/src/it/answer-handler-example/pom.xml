@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Acceptance sandbox of the root README's second example, "Your own annotation and handler". Three modules,
+         as the README says: `answer` (the annotation, shipped into the app, with the handler descriptor),
+         `answer-handler` (the handler, build time only) and `app` (a class marked @WithAnswer). WithAnswer.java and
+         WithAnswerHandler.java are the README's code blocks plus a package line: build-support/CheckReadmes.java
+         fails the build when they differ. verify.groovy loads the rewritten class of `app` and calls answer(). -->
+
+    <groupId>com.example</groupId>
+    <artifactId>answer-parent</artifactId>
+    <version>1.0.0</version>
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>answer</module>
+        <module>answer-handler</module>
+        <module>app</module>
+    </modules>
+
+    <properties>
+        <maven.compiler.release>25</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+</project>

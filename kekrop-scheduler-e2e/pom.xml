@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.kekrop.framework</groupId>
+        <artifactId>kekrop-framework</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>kekrop-scheduler-e2e</artifactId>
+    <packaging>jar</packaging>
+
+    <!-- The scheduler feature's standing end-to-end oracle (SCHEDULER-E2E-MECHANISM-1..4). Activated ONLY by
+         the root-pom 'scheduler-e2e' profile (off by default): a plain 'mvn verify' never builds this module.
+         No production code of its own (no src/main, no src/test/java at this module's own root): the content
+         is the src/it sandboxes below ('scheduler-app' passes, 'invalid-every' fails on purpose). Needs no
+         database and no external service. Never a release artifact - see maven.install.skip/maven.deploy.skip
+         below. -->
+
+    <properties>
+        <maven.install.skip>true</maven.install.skip>
+        <maven.deploy.skip>true</maven.deploy.skip>
+        <!-- Never published (above), so out of the OWASP Dependency-Check scan scope (project_params.md §4's "every published framework artifact"). Read directly by
+             AggregateMojo's own per-project skip check - no plugin binding needed here either. -->
+        <dependency-check.skip>true</dependency-check.skip>
+        <!-- maven-invoker-plugin: drives the src/it sandboxes against a real Maven build
+             (precedent: kekrop-mail-e2e/pom.xml). Same version pin. -->
+        <maven.invoker.plugin.version>3.9.0</maven.invoker.plugin.version>
+        <!-- Groovy interpreter for the invoker post-build hook of the invalid-every sandbox - same version
+             pin as kekrop-web-e2e/pom.xml. -->
+        <groovy.version>4.0.29</groovy.version>
+    </properties>
+
+    <dependencies>
+        <!-- Test-scope reactor edges: this module has no compile dependencies of its own; they exist ONLY
+             to make '-am' build/order every artifact the sandboxes need. None of them ships anywhere. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-maven-plugin</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-scheduler-handler</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-scheduler</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- The sandboxes depend on kekrop-lifecycle, directly or through another framework artifact, and so reach the
+             descriptor of kekrop-logger: the plugin resolves kekrop-logger-handler
+             from the isolated IT repo, and this edge orders it before this module and lets 'install' seed it. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-logger-handler</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Acceptance harness, same mechanism as kekrop-mail-e2e and kekrop-web-e2e: 'install' seeds an
+                 ISOLATED local repo (target/it-repo) with this project's reactor dependencies, 'run' invokes
+                 a real Maven over every src/it sandbox against it. <goals> is deliberately UNSET - each
+                 sandbox's own invoker.properties carries its 'invoker.goals'. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-invoker-plugin</artifactId>
+                <version>${maven.invoker.plugin.version}</version>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.apache.groovy</groupId>
+                        <artifactId>groovy</artifactId>
+                        <version>${groovy.version}</version>
+                    </dependency>
+                </dependencies>
+                <configuration>
+                    <projectsDirectory>src/it</projectsDirectory>
+                    <cloneProjectsTo>${project.build.directory}/it</cloneProjectsTo>
+                    <localRepositoryPath>${project.build.directory}/it-repo</localRepositoryPath>
+                    <postBuildHookScript>verify</postBuildHookScript>
+                    <streamLogs>true</streamLogs>
+                    <extraArtifacts>
+                        <extraArtifact>org.kekrop.framework:kekrop-logger-handler:${project.version}</extraArtifact>
+                        <!-- kekrop-scheduler and, through its runtime closure, kekrop-lifecycle,
+                             kekrop-metrics and kekrop-logger. -->
+                        <extraArtifact>org.kekrop.framework:kekrop-scheduler:${project.version}</extraArtifact>
+                        <extraArtifact>org.kekrop.framework:kekrop-scheduler-handler:${project.version}</extraArtifact>
+                        <extraArtifact>org.kekrop.framework:kekrop-maven-plugin:${project.version}:maven-plugin</extraArtifact>
+                    </extraArtifacts>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>acceptance</id>
+                        <goals>
+                            <goal>install</goal>
+                            <goal>run</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

@@ -1,0 +1,27 @@
+# The accepted findings of the scan of the published tree (Task #1058, INFRA-PUBLICATION-32). Read by build-support/PublishScan.java.
+# One entry per line, four fields separated by TABS:
+#     path in the tree <TAB> rule <TAB> the exact matched text <TAB> the reason
+# An entry accepts that exact text, of that rule, in that file, and nothing else: another text in the same file, the same text
+# in another file, or another rule is a finding again. A finding with no text of its own (a key store found by its file name, or a
+# file that is not plain text and so is opaque to every text scan, rule unscanned-file) takes the SHA-256 of the file as its text:
+# the entry names that hash, and another content under the same path is a finding again. An entry that accepts nothing in a
+# run fails the job, so this list cannot go stale: remove an entry the moment its text is gone. The rules: email, private-host,
+# developer-path, unscanned-file (the project's own) and the rule ids of gitleaks.
+# Every entry needs a reason. A real secret or a real private address is never accepted here: it is removed at its source.
+build-support/CheckPublishedMetadata.java	email	git@github.com	the SSH user of the public repository's scm URL, which the check knows by name; not a mailbox
+build-support/CheckPublishedMetadata.java	email	a@b.org	an address planted on purpose by the self-test of the check, which must find it
+pom.xml	email	git@github.com	the SSH user of the scm developerConnection of the public repository; not a mailbox
+build-support/CheckPublishedPoms.java	private-host	localhost:8929	a private address planted on purpose by the self-test of the check, which must find it
+pom.xml	private-host	localhost:8929	default value of the deploy-URL property of the private registry; it only names the address of a local instance, and the POMs published to Maven Central do not carry it
+pom.xml	private-host	gitlab:8929	a comment that names the alias of the private registry; it only names the address of a local instance
+kekrop-web-core/src/test/java/org/kekrop/web/core/config/KekropWebConfigBuilderTest.java	private-host	10.0.0.0	a private network range given as test data of the trusted-proxy setting; no real network
+kekrop-web-core/src/test/java/org/kekrop/web/core/proxy/TrustedProxyResolverTest.java	private-host	10.0.0.99	a private address given as test data of the trusted-proxy resolver; no real host
+kekrop-web-core/src/test/java/org/kekrop/web/core/server/SocketCallbackEndToEndTest.java	generic-api-key	dGhlIHNhbXBsZSBub25jZQ==	the sample Sec-WebSocket-Key of RFC 6455 (the base64 of 'the sample nonce'), not a key
+kekrop-web-e2e/src/it/idempotent-app/src/test/java/org/kekrop/it/idempotent/IdempotentKeyHeaderIT.java	generic-api-key	c232ab00-9414-11ec-b3c8-9e6bdeced846	a fixed UUID used as an Idempotency-Key in a test; it opens nothing
+kekrop-web-handler/src/test/java/org/kekrop/web/handler/route/IdempotentDispatcherGeneratorTest.java	generic-api-key	9b2c6f1e-4d3a-4f6b-8a1c-0e5d7b3a9c21	a fixed UUID used as an Idempotency-Key in a test; it opens nothing
+kekrop-web-handler/src/test/java/org/kekrop/web/handler/route/IdempotentDispatcherGeneratorTest.java	generic-api-key	c232ab00-9414-11ec-b3c8-9e6bdeced846	a fixed UUID used as an Idempotency-Key in a test; it opens nothing
+kekrop-web-idempotency/README.md	generic-api-key	3f1c2a9e-5b7d-4c1e-9a52-0d6b8e4f7a10	the example Idempotency-Key header value of the README; a made-up UUID, it opens nothing
+kekrop-mail/src/test/resources/smtp-test-keystore.p12	pkcs12-file	b54080e29c9e84775a8abc3c291464c2f4c9acdb70ac63e13b861a5f6c5e401c	a key store generated for the SMTP TLS tests (self-signed, store password changeit, how it was made is in TestTls); its key protects nothing outside the tests. The entry names the SHA-256 of this exact file
+kekrop-mail/src/test/resources/smtp-test-keystore-other-host.p12	pkcs12-file	d6659b6b95a7c3f5f0ee538c91117c4b46d7e8377b66cfe9d1302a0897466af5	a key store generated for the SMTP TLS tests (self-signed, store password changeit, how it was made is in TestTls); its key protects nothing outside the tests. The entry names the SHA-256 of this exact file
+kekrop-mail/src/test/resources/smtp-test-keystore.p12	unscanned-file	b54080e29c9e84775a8abc3c291464c2f4c9acdb70ac63e13b861a5f6c5e401c	the same key store as an opaque file: no text scan reads it. The entry names the SHA-256 of this exact file, so another content under the same path is a finding again
+kekrop-mail/src/test/resources/smtp-test-keystore-other-host.p12	unscanned-file	d6659b6b95a7c3f5f0ee538c91117c4b46d7e8377b66cfe9d1302a0897466af5	the same key store as an opaque file: no text scan reads it. The entry names the SHA-256 of this exact file, so another content under the same path is a finding again

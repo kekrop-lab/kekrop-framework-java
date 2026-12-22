@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Acceptance sandbox for kekrop-maven-plugin idempotent re-run. Same shape as
+         the sample-rewrite IT (a class annotated @Sample, kekrop-sample-handler wired MANUALLY into the
+         plugin <dependencies>), but invoker.properties drives the 'generate' goal TWICE in one invocation
+         (invoker.goals = process-classes process-classes) with no intervening 'clean' — reproducing "a
+         second mvn verify in the same working directory". On the current, unfixed plugin the second pass
+         re-applies SampleHandler against its own previous output and the run fails: "duplicate method
+         kekropSampleMarker in class org.kekrop.it.Target" (verified empirically against this project's
+         installed SNAPSHOT before writing this fixture). verify.groovy therefore expects BUILD SUCCESS
+         (the fixed, target behavior) and additionally asserts the marker method is present exactly once -
+         so a future defence-in-depth regression that silently double-applies the rewrite (rather than
+         failing loudly) would still be caught even after the plugin stops erroring outright. -->
+
+    <groupId>org.kekrop.it</groupId>
+    <artifactId>double-run</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <!-- Compile dependency: Target.java references @org.kekrop.sample.Sample, which lives in the LIGHT
+             kekrop-sample. Version is filtered in from the outer build so the isolated IT repo resolves the
+             freshly-installed artifact. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-sample</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>@project.version@</version>
+                <executions>
+                    <execution>
+                        <id>kekrop-generate</id>
+                        <!-- The Mojo's defaultPhase is process-classes; bind explicitly for clarity. -->
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <dependencies>
+                    <!-- Handler discovery: the plugin finds Handler impls via ServiceLoader from its own
+                         realm, i.e. the plugin <dependencies> declared HERE. -->
+                    <dependency>
+                        <groupId>org.kekrop.framework</groupId>
+                        <artifactId>kekrop-sample-handler</artifactId>
+                        <version>@project.version@</version>
+                    </dependency>
+                </dependencies>
+            </plugin>
+        </plugins>
+    </build>
+</project>

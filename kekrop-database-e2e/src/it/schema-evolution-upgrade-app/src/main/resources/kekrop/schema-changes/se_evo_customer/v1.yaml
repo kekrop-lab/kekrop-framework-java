@@ -1,0 +1,10 @@
+after: []
+checksum: 1105ba905bc5a55dd6e8bdccdaf5bc99b8b9cdc83b320c80ca2ca9006e42bcdc
+snapshot:
+  kekrop_se_evo_customer:
+    columns:
+    - {name: name, type: STRING, length: 255, precision: -1, scale: -1, notNull: true}
+    - {name: version, type: LONG, length: -1, precision: -1, scale: -1, notNull: false}
+    indexes: []
+    foreignKeys: []
+entries: []

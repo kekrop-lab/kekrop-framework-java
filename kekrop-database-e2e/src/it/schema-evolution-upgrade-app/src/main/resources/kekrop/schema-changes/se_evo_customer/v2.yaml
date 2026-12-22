@@ -1,0 +1,12 @@
+after: [v1]
+checksum: 5ce76c629b5075050cf2d5a979cc203839f13fe7fa1e7e2751c39d025d11abb5
+snapshot:
+  kekrop_se_evo_customer:
+    columns:
+    - {name: full_name, type: STRING, length: 255, precision: -1, scale: -1, notNull: true}
+    - {name: version, type: LONG, length: -1, precision: -1, scale: -1, notNull: false}
+    indexes: []
+    foreignKeys: []
+entries:
+- id: rename-name-to-full-name
+  rename-column: {table: kekrop_se_evo_customer, from: name, to: full_name}

@@ -1,0 +1,11 @@
+package org.kekrop.maven.fixture.failedrun;
+
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
+
+/** Trigger of the failed-run oracle: a class carrying it is handled by {@link FailedRunHandler}. */
+@Retention(RetentionPolicy.RUNTIME)
+@Target(ElementType.TYPE)
+public @interface FailedRunTrigger {}

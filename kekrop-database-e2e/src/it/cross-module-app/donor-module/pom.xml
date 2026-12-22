@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.kekrop.it.cross</groupId>
+        <artifactId>cross-module-app</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <!-- The donor half of the cross-module load-bearing case: two @TableSuperclass donors
+         (Base -> Creature), woven at THIS module's own build — by the time entity-module compiles against
+         donor-module's jar, Base/Creature already carry their generated protected members
+         (kekropHydrateAttributes/kekropAttributeValue/kekropBeforeInsert/kekropCopySnapshotFields), exactly
+         as facts DATABASE-HANDLER-CHAIN-1 and DATABASE-HANDLER-CHAIN-2 describe. No test suite of its own — entity-module's *IT suite is the
+         oracle for the whole chain. -->
+
+    <artifactId>donor-module</artifactId>
+    <packaging>jar</packaging>
+
+    <dependencies>
+        <!-- Brings @TableSuperclass/@Attribute/@BeforeInsert/@Index AND the
+             META-INF/kekrop/handler.properties descriptor that lets kekrop-maven-plugin auto-resolve
+             TableSuperclassHandler below — no manual plugin <dependencies> wiring needed. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+        <!-- TableSuperclassHandler's own generated hydration code (kekropHydrateAttributes/
+             kekropAttributeValue) calls org.kekrop.database.core.metadata.JdbcValues/GeneratedSupport
+             DIRECTLY (deliberate indirections) — the engine's own external-call resolver needs the
+             real, compiled JdbcValues class on THIS module's build classpath to resolve those calls at
+             generation time, even though donor-module itself never opens a KekropDatabase. Without this,
+             donor-module's own build fails with "cannot resolve external call ... JdbcValues.string: no
+             .class for owner ... on the build classpath" (found empirically). sample-app never
+             needed this directly only because it also declares kekrop-database-postgres, which brings this
+             module in transitively. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-core</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+            <version>26.0.2</version>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>@project.version@</version>
+                <executions>
+                    <execution>
+                        <id>kekrop-generate</id>
+                        <!-- The Mojo's defaultPhase is process-classes; bind explicitly for clarity
+                             (precedent: sample-app/pom.xml, kekrop-maven-plugin/src/it/sample-rewrite). -->
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

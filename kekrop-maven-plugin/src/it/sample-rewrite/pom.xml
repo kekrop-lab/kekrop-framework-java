@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Acceptance sandbox for kekrop-maven-plugin. A tiny standalone project (NOT a reactor
+         sibling of the framework build) compiled by a real Maven via maven-invoker. It carries a class
+         annotated @Sample and applies the freshly-built kekrop-maven-plugin's 'generate' goal, with
+         kekrop-sample-handler wired MANUALLY into the plugin <dependencies> so ServiceLoader discovers the
+         handler. This guards the documented manual two-dependency wiring (FRAMEWORK-DISCOVERY-4): the project
+         compile-depends on the LIGHT kekrop-sample (for @Sample) while the HEAVY handler is contributed to
+         the plugin realm by hand. The plugin rewrites Target.class to add kekropSampleMarker(); verify.groovy
+         asserts that. (Contrast the single-dependency IT, where the handler is auto-resolved.) -->
+
+    <groupId>org.kekrop.it</groupId>
+    <artifactId>sample-rewrite</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <!-- Compile dependency: Target.java references @org.kekrop.sample.Sample, which lives in the LIGHT
+             kekrop-sample. This is the only project dependency; the handler is wired MANUALLY into the plugin
+             <dependencies> below, NOT auto-resolved off the descriptor (that is the single-dependency IT's
+             job). Version is filtered in from the outer build so the isolated IT repo resolves the
+             freshly-installed artifact. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-sample</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>@project.version@</version>
+                <executions>
+                    <execution>
+                        <id>kekrop-generate</id>
+                        <!-- The Mojo's defaultPhase is process-classes; bind explicitly for clarity. -->
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <dependencies>
+                    <!-- Handler discovery: the plugin finds Handler impls via ServiceLoader from its own
+                         realm, i.e. the plugin <dependencies> declared HERE. This is where the sample
+                         handler is contributed to the build-time codegen. -->
+                    <dependency>
+                        <groupId>org.kekrop.framework</groupId>
+                        <artifactId>kekrop-sample-handler</artifactId>
+                        <version>@project.version@</version>
+                    </dependency>
+                </dependencies>
+            </plugin>
+        </plugins>
+    </build>
+</project>

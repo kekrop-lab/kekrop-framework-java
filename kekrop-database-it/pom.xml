@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.kekrop.framework</groupId>
+        <artifactId>kekrop-framework</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>kekrop-database-it</artifactId>
+    <packaging>jar</packaging>
+
+    <!-- The PostgreSQL integration-test rig: shared
+         fixtures (schema reset, connection config) plus the *IT suites for the database-controller
+         feature, run against a REAL PostgreSQL — locally a container this rig starts itself via the
+         testkit's Testcontainers mode (pg-rig.sh and this module's compose files are gone),
+         in CI via the pipeline's postgres service (.gitlab-ci.yml). This module contains ONLY test code
+         (no src/main) and is NEVER a published release artifact — see
+         maven.install.skip/maven.deploy.skip below. Dependencies are 'test' scope throughout, consistent
+         with that: everything here runs under maven-failsafe, never shipped. -->
+
+    <properties>
+        <!-- Test-infrastructure module, not a release artifact: never installed to the local repo nor
+             deployed to any remote one (the release checklist, workflow_overrides.md §12, never touches this
+             module). -->
+        <maven.install.skip>true</maven.install.skip>
+        <maven.deploy.skip>true</maven.deploy.skip>
+        <!-- Never published (above), so out of the OWASP Dependency-Check scan scope (project_params.md §4's "every published framework artifact"). Read directly by
+             AggregateMojo's own per-project skip check - no plugin binding needed here either. -->
+        <dependency-check.skip>true</dependency-check.skip>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-core</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- kekrop-database-postgres owns the PostgreSQL JDBC driver dependency, runtime-scoped (DATABASE-POSTGRES-STRUCTURE-1);
+             it transits into this module's test scope, so this rig
+             opens plain java.sql.Connection instances against the live database without pinning the
+             driver version itself - a future bump in -postgres is picked up automatically instead of
+             being silently overridden by a duplicate pin here. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-postgres</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- The published test-support artifact, at `test` scope like
+             everything else here: this rig runs ON it rather than beside it. Connection-settings resolution and the schema reset live there now; what stays
+             in this module is its own binding table of KEKROP_IT_* names and the Connection-shaped
+             fixture its *IT suites take. Migrating our own rig is the only honest proof the published
+             artifact works - the same dogfooding argument kekrop-database-e2e rests on for the runtime
+             path. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-testkit</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+            <version>26.0.2</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- @AutoService marker only. kekrop-database-postgres declares
+             auto-service-annotations `provided` (compile-time-only, no runtime footprint) — a `provided`
+             dependency is never transitive, so without this, test-compiling this module's *IT suites
+             (several reference PostgresDialect directly) makes javac read PostgresDialect.class's
+             CLASS-retention @AutoService marker without being able to resolve the annotation type itself,
+             a classfile lint warning that fails the build under -Xlint:all -Werror. -->
+        <dependency>
+            <groupId>com.google.auto.service</groupId>
+            <artifactId>auto-service-annotations</artifactId>
+            <version>1.1.1</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-engine</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>3.27.7</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- The self-starting local mode: kekrop-database-testkit
+             declares this same artifact `provided` (optional, never transitive to a
+             consumer), so this rig has to declare it itself to get it onto its OWN test classpath.
+             Version repeated as a literal rather than hoisted into the root pom's dependencyManagement:
+             hoisting would still leave the testkit's own `provided` pin as a second, independent literal
+             (this module cannot remove the testkit's pin), so a
+             root-pom entry would not stop the two from being able to drift - it would only add a THIRD
+             place to keep in sync instead of two. The literal below is kept identical to the testkit's own
+             pin; bump both together if it ever changes. A PostgreSQL JDBC driver is already on this
+             module's test classpath (transitively, via kekrop-database-postgres above) - Testcontainers
+             needs one at runtime for its own readiness wait, not to start the container itself. -->
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>1.21.4</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- maven-failsafe-plugin: the *IT suites' oracle. Bound to the
+                 integration-test + verify phases (the plugin's own default execution ids), so `mvn
+                 verify` runs them and fails the build on a red IT — failsafe's natural two-phase
+                 behavior (integration-test records failures without stopping the reactor immediately,
+                 so any post-integration-test cleanup still runs; verify then checks the recorded
+                 summary and fails the build). An unreachable database is therefore a FAILING build by
+                 construction: no auto-skip/enabled-if detection is added here (per the retired
+                 inspect.bat lesson, a silent skip is a false negative) — the only sanctioned skip is
+                 the explicit standard `-DskipITs`.
+
+                 forkCount=1 + reuseForks=true (the plugin's own default) pins this to a single fork with
+                 no parallel execution: every IT in this module resets and shares ONE database (DROP
+                 SCHEMA public CASCADE / CREATE SCHEMA public between tests), so two ITs racing inside
+                 concurrent forks would stomp each other's schema-reset window. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <version>3.5.2</version>
+                <configuration>
+                    <forkCount>1</forkCount>
+                    <reuseForks>true</reuseForks>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

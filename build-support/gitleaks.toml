@@ -1,0 +1,28 @@
+# Configuration of the established secret scanner (gitleaks) of the github-publish and github-rehearsal jobs (Task #1058,
+# INFRA-PUBLICATION-31). It scans the exact tree to be published, twice: under the real names of the files (for the rules that
+# depend on a path, such as a key store) and over a copy with neutral names and a canary first line (build-support/PublishScan.java,
+# `prepare`), which proves that every plain-text file was really read. The project's own rules and the accepted list of everything
+# else are in build-support/PublishScan.java and build-support/publish-accepted.txt: a finding of this scanner is accepted there
+# too, by file, rule and the exact secret (or the SHA-256 of the file when it has none), each with its reason.
+title = "kekrop published tree"
+
+[extend]
+# The scanner's own rule set at the pinned version (ci/images/java-maven/Dockerfile), nothing removed.
+useDefault = true
+
+# The proof of reading: the copy of every plain-text file starts with a line KEKROPCANARY<8 digits>; this rule reports it, and a
+# file whose canary is not reported was not read by gitleaks (it is then an `unscanned-file` finding). The rule has no allowlist.
+[[rules]]
+id = "kekrop-canary"
+description = "proof that a file was read: the first line of its copy"
+regex = '''KEKROPCANARY[0-9]{8}'''
+
+# The one allowance that cannot be a list entry: docs/facts.lock holds a 16-digit hexadecimal content hash for every fact, next to
+# the fact's id; the generic-api-key rule takes a hash behind an id with `api` or `access` in it for a key. The lock file is
+# rewritten with every change of a fact, so an entry per hash would go stale at each release. The allowance is narrow: only a
+# whole LINE of exactly that shape (an indented fact id, a colon, a 16-digit hash, an optional comma). It is the shape of the line,
+# not the path of the file, that is allowed, because the copy of the proof of reading has no path.
+[[allowlists]]
+description = "a line of the fact lock: a fact id and a 16-digit content hash"
+regexTarget = "line"
+regexes = ['''^\s*"[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-[0-9]+"\s*:\s*"[0-9a-f]{16}",?\s*$''']

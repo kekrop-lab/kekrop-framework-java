@@ -1,0 +1,5 @@
+org.kekrop.web.core.server.EndToEndRouteRegistrar
+org.kekrop.web.core.BlockingRouteRegistrar
+org.kekrop.web.core.server.AbortedHandlerRouteRegistrar
+org.kekrop.web.core.server.MinRateRouteRegistrar
+org.kekrop.web.core.server.StoredResponseRouteRegistrar

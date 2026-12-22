@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Fail-fast oracle for MAVEN-PLUGIN-DISCOVERY-17. Its single dependency, mismatch-lib (built and
+         installed into the IT repo by the setup-mismatch-lib setup project), ships a descriptor naming
+         org.kekrop.framework:kekrop-database-handler:0.0.1. The plugin must fail with 'Kekrop version
+         mismatch' before resolving any handler; verify.groovy pins that. -->
+
+    <groupId>org.kekrop.it</groupId>
+    <artifactId>handler-version-mismatch</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <!-- The ONLY declared dependency: the fixture jar installed by the setup project. -->
+        <dependency>
+            <groupId>org.kekrop.it</groupId>
+            <artifactId>mismatch-lib</artifactId>
+            <version>1.0</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>@project.version@</version>
+                <executions>
+                    <execution>
+                        <id>kekrop-generate</id>
+                        <!-- The Mojo's defaultPhase is process-classes; bind explicitly for clarity. -->
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

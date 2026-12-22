@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- The runtime module-lifecycle end-to-end oracle: "a failed init leaves no live connection pool
+         behind" and "ServiceLoader discovery is a property of a real classpath" are both only
+         meaningful against a real classpath assembled from real artifacts and a real PostgreSQL — not
+         provable with fakes, and not provable inside kekrop-lifecycle's own unit suite (which drives
+         KekropLifecycle.initializeInOrder against a hand-built order, deliberately never a real
+         ServiceLoader registration, per that method's own javadoc).
+
+         A tiny reactor, mirroring cross-module-app's shape rather than
+         sample-app's single-project one: consumer-module is a genuinely SEPARATE compilation unit and
+         artifact from app, exactly reproducing "a consumer's own module, in its own jar, discovered
+         purely via ServiceLoader" - the extensibility claim of the module lifecycle.
+         Reuses the SAME maven-invoker-plugin harness and isolated local repo
+         (kekrop-database-e2e/pom.xml's own 'install'+'run' executions, localRepositoryPath=target/it-repo)
+         that already runs sample-app/cross-module-app; no changes needed there, since consumer-module's
+         only new framework-side dependency (kekrop-lifecycle) arrives transitively through
+         kekrop-database-core, already an extraArtifact there and resolved WITH its own transitive
+         dependencies in runtime scope (that pom's own comment). -->
+
+    <groupId>org.kekrop.it.loader</groupId>
+    <artifactId>loader-app</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>consumer-module</module>
+        <module>app</module>
+    </modules>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+</project>

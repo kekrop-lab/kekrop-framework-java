@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.kekrop.it.web.multi</groupId>
+        <artifactId>multi-module-app</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <!-- The second of two wholly independent controller modules ( shape) - no
+         relation whatsoever to controller-a (no shared package, no dependency between them). -->
+
+    <artifactId>controller-b</artifactId>
+    <packaging>jar</packaging>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-web</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+        <!-- The generated dispatcher's own bytecode calls into KekropWebResponse/KekropWebRequest
+             (kekrop-web-core) — the engine's external-call resolver needs those .class files on the
+             BUILD classpath at generation time, not only on the eventual runtime one (precedent:
+             kekrop-database-e2e's cross-module-app/donor-module needing kekrop-database-core explicitly
+             for the identical reason, DATABASE-E2E-CROSS-5). sample-app already declares
+             this; a controller module with no other route to it (no Dialect-style transitive edge) must
+             declare it directly. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-web-core</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+        <!-- kekrop-web's own compile dependency on org.jetbrains:annotations is provided-scope, so it
+             is NOT transitive to a consumer — this fixture's own @NotNull usage needs it declared
+             explicitly. -->
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+            <version>26.0.2</version>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>@project.version@</version>
+                <executions>
+                    <execution>
+                        <id>kekrop-generate</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

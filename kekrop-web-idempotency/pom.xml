@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.kekrop.framework</groupId>
+        <artifactId>kekrop-framework</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>kekrop-web-idempotency</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Kekrop Web Idempotency</name>
+    <description>Makes a web request safe to repeat: a request sent again with the same Idempotency-Key returns the first answer instead of running twice. Keys are stored in the database.</description>
+    <url>https://github.com/kekrop-lab/kekrop-framework-java/tree/master/kekrop-web-idempotency</url>
+
+    <!-- Runtime module of the Idempotency-Key store (WEB-IDEMPOTENCY-STRUCTURE-1): the durable key table,
+         the execute operation (claim, replay, concurrent wait, rollback) and the expiry cleanup job. It is
+         a plain Java API with no HTTP annotation of its own. Ships into the app. It has no build-time
+         sibling and no codegen, so the kekrop-maven-plugin is not bound here.
+
+         Dependencies (WEB-IDEMPOTENCY-STRUCTURE-2): kekrop-web-core (the problem response of a refused
+         request), kekrop-database-core (the store and the joinable transaction) and kekrop-scheduler (the
+         cleanup job), plus kekrop-lifecycle (config source and module participant) and kekrop-logger
+         (FRAMEWORK-LOGGING-1), both of which the modules above already bring transitively but this module
+         uses directly. -->
+    <dependencies>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-web-core</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-core</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-scheduler</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-lifecycle</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-logger</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+            <version>26.0.2</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- Tests: the PostgreSQL dialect (and its JDBC driver) and the published testkit fixture give the
+             *IT suites a real PostgreSQL; Testcontainers is the self-starting local mode, declared here
+             because the testkit keeps it `provided` (same literal as kekrop-database-it and kekrop-mail). -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-postgres</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-testkit</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>1.21.4</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-engine</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>3.27.7</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- The *IT suites run against a real PostgreSQL, one fork, one shared schema (the same
+                 failsafe wiring as kekrop-database-it and kekrop-mail). -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <version>3.5.2</version>
+                <configuration>
+                    <forkCount>1</forkCount>
+                    <reuseForks>true</reuseForks>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Acceptance sandbox for the 'package-app' goal. A tiny standalone
+         multi-module reactor (NOT a reactor sibling of the framework build) built by a real Maven via
+         maven-invoker.
+
+         lib-a/lib-b each ship the SAME-NAMED META-INF/services/org.kekrop.lifecycle.KekropModule
+         resource (one module class each) and META-INF/kekrop/config-descriptor.properties (distinct keys
+         each) - the resource-collision hazard a merged/shaded jar would lose silently, which the goal's
+         thin-jar + lib/ shape avoids by construction (never merging jars at all).
+
+         dup-a/dup-b share an artifactId + version under two different groupIds - a SEPARATE, orthogonal
+         concern: the 'lib/' file-naming-collision oracle (groupId is included in
+         the copied file name).
+
+         excluded-provided/excluded-test: trivial artifacts app depends on at
+         'provided'/'test' scope only, proving the goal's runtime-only lib/ closure excludes them - a
+         concern the design names explicitly ("never provided, test, or system") but the original
+         acceptance sandbox never exercised.
+
+         app applies the freshly-built kekrop-maven-plugin's 'package-app' goal and is run via
+         'java -jar' from its own target/app/ output; see app/src/main/java/.../App.java and
+         verify.groovy. -->
+
+    <groupId>org.kekrop.it</groupId>
+    <artifactId>package-app</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>lib-a</module>
+        <module>lib-b</module>
+        <module>dup-a</module>
+        <module>dup-b</module>
+        <module>excluded-provided</module>
+        <module>excluded-test</module>
+        <module>app</module>
+    </modules>
+</project>

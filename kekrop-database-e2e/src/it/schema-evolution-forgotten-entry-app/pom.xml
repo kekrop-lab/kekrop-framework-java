@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- The build-time forgotten-entry oracle's own negative fixture:
+         the sealed 'v1.yaml' beside SeEvoForgottenAccount was produced for real, offline, via a throwaway
+         'mvn kekrop:seal-schema-changes' run against the SAME entity's own earlier ('status' column)
+         shape (never hand-authored - a sealed release's checksum is computed over canonical JSON). This
+         class has since renamed that column to 'state' with NO covering entry in the (deliberately empty)
+         current.yaml - the build MUST fail at process-classes, ForgottenEntryOracle (SE.7) naming the
+         suggested rename-column entry. See invoker.properties (invoker.buildResult = failure) and
+         verify.groovy. -->
+
+    <groupId>org.kekrop.it</groupId>
+    <artifactId>schema-evolution-forgotten-entry-app</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-core</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+            <version>26.0.2</version>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>@project.version@</version>
+                <executions>
+                    <execution>
+                        <id>kekrop-generate</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

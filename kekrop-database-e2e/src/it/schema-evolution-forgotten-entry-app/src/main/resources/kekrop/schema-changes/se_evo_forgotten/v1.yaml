@@ -1,0 +1,10 @@
+after: []
+checksum: 919635a9c608b612ab03e3e4e061c7dc40b7f9454521363d261bae6a209b91b9
+snapshot:
+  kekrop_se_evo_forgotten_account:
+    columns:
+    - {name: status, type: STRING, length: 40, precision: -1, scale: -1, notNull: true}
+    - {name: version, type: LONG, length: -1, precision: -1, scale: -1, notNull: false}
+    indexes: []
+    foreignKeys: []
+entries: []

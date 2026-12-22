@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- The other properties-example fixture library: ships one SECRET config-key descriptor. Declared as
+         a RUNTIME-scope-only dependency of ../app - this is the fixture that proves the goal scans the
+         application's runtime classpath (Maven's runtime resolution scope = compile + runtime), not only
+         its compile classpath. -->
+
+    <groupId>org.kekrop.it</groupId>
+    <artifactId>properties-example-lib-b</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+</project>

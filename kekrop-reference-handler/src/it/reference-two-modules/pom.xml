@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- End-to-end acceptance sandbox for kekrop-reference-handler. Like
+         kekrop-database-e2e's cross-module-app it is itself a tiny Maven reactor, so every child is a
+         genuinely SEPARATE compilation unit built by a real Maven, with the already-built, UNMODIFIED
+         kekrop-maven-plugin applying the handler at each producing module's own process-classes:
+
+           shared-api    the application's element interface (Permission extends KekropReference<String>),
+                         living in its OWN jar — so every enum module resolves it as a classpath neighbor
+                         out of a jar, exactly the case the handler's hierarchy walk must serve;
+           module-a      an @ReferenceData enum implementing Permission;
+           module-b      a second, independent one, with keys that interleave module-a's alphabetically, so
+                         "ordered by key" cannot be satisfied by module or discovery order;
+           module-clash  a third enum whose key repeats one of module-a's;
+           app           depends on module-a + module-b, reads them through References (merged all(),
+                         get by key from either module, a page, a filtered page) — nothing is generated here;
+           app-clash     depends on module-a + module-clash and proves the duplicate across two modules fails.
+
+         The two consumers are separate modules because one duplicate anywhere fails the whole load (a
+         single catalog), so the merged case and the clash case cannot share a class path.
+
+         No child is installed to (or resolved from) the real local repository: the whole sandbox is
+         confined to the isolated localRepositoryPath the invoker plugin already sets up. -->
+
+    <groupId>org.kekrop.it.reference</groupId>
+    <artifactId>reference-two-modules</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>shared-api</module>
+        <module>module-a</module>
+        <module>module-b</module>
+        <module>module-clash</module>
+        <module>app</module>
+        <module>app-clash</module>
+    </modules>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <!-- Pinned so the sandbox's JUnit 5 suites run on a provider that speaks Jupiter, whatever
+                     Maven's own default binding is (same pin as the framework's failsafe elsewhere). -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>3.5.2</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
+</project>

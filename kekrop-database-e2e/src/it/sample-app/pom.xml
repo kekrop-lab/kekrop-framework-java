@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Acceptance sandbox for the database-controller feature (DATABASE-FEATURE-1
+         and DATABASE-E2E-SANDBOX-1). A tiny standalone project (NOT a reactor sibling of the
+         framework build) compiled by a real Maven via maven-invoker, wired EXACTLY as an end user would wire
+         the feature (FRAMEWORK-DISCOVERY-4): the LIGHT api + the chosen Dialect module on the compile classpath.
+         kekrop-database ships its own handler descriptor (META-INF/kekrop/handler.properties),
+         so the plugin auto-resolves TableHandler from it — no manual plugin <dependencies> wiring needed (that
+         explicit wiring is still the standing pattern for features without a descriptor, e.g. kekrop-logger).
+         The plugin's 'generate' goal runs the real TableHandler codegen over Product.java; maven-failsafe then
+         runs this project's own *IT suites against a REAL PostgreSQL (the standing execution oracle for the
+         whole database-controller feature). -->
+
+    <groupId>org.kekrop.it</groupId>
+    <artifactId>sample-app</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <!-- Compile dependency: Product.java references @org.kekrop.database.Table/@Attribute and
+             implements KekropEntity. Version is filtered in from the outer build so the isolated IT repo
+             resolves the freshly-installed artifact (invoker convention, precedent: every src/it sandbox
+             under kekrop-maven-plugin). -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+        <!-- The chosen Dialect module (DATABASE-POSTGRES-STRUCTURE-1): brings kekrop-database-core
+             (KekropDatabase/KekropDatabaseConfig - core sits on the app's own compile classpath) in
+             transitively, plus the PostgresDialect ServiceLoader registration the app auto-selects at
+             open(...) time (exactly one Dialect on the classpath), plus the real PostgreSQL JDBC driver
+             (kekrop-database-postgres owns the driver dependency, runtime-scoped) - this sandbox
+             deliberately does NOT declare org.postgresql:postgresql itself, so it proves the exact
+             transitive story an end user gets from wiring just this one artifact. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-postgres</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+            <version>26.0.2</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-engine</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>3.27.7</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>@project.version@</version>
+                <executions>
+                    <execution>
+                        <id>kekrop-generate</id>
+                        <!-- The Mojo's defaultPhase is process-classes; bind explicitly for clarity
+                             (precedent: kekrop-maven-plugin/src/it/sample-rewrite). -->
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <!-- No manual <dependencies> wiring of kekrop-database-handler here:
+                     kekrop-database ships META-INF/kekrop/handler.properties, so the plugin auto-resolves
+                     TableHandler from that descriptor (FRAMEWORK-DISCOVERY-4). A manual entry here would double-
+                     load the same handler. -->
+            </plugin>
+            <!-- maven-failsafe-plugin: the *IT suites' oracle (precedent: kekrop-database-it).
+                 Bound to the integration-test + verify phases (the plugin's own default execution ids), so
+                 running this sandbox to 'verify' both runs the plugin's codegen (process-classes, above)
+                 AND the *IT suites against a real PostgreSQL - an unreachable database is a FAILING build
+                 by construction, no auto-skip/enabled-if detection added on top (the retired inspect.bat
+                 lesson). forkCount=1 + reuseForks=true: every IT here shares one physical database (its own
+                 DROP SCHEMA public CASCADE / CREATE SCHEMA public reset between tests), so parallel forks
+                 would stomp each other's schema-reset window. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <version>3.5.2</version>
+                <configuration>
+                    <forkCount>1</forkCount>
+                    <reuseForks>true</reuseForks>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

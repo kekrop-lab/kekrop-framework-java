@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.kekrop.it.cross</groupId>
+        <artifactId>cross-module-app</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <!-- The THIRD reactor child: a single @TableSuperclass donor
+         (AuditedRelic, createdAt = true, updatedAt = true) with no @Table of its own and no
+         @Attribute-annotated field, woven at THIS module's own build — by the time entity-module
+         compiles against audit-donor-module's jar, AuditedRelic already carries its generated
+         members, exactly like donor-module's Base/Creature. Kept as an INDEPENDENT donor lineage
+         (not chained onto donor-module's own Base/Creature) so the row-timestamp assertions never
+         interact with donor-module's own hook-order/index fixtures. No test suite of its own —
+         entity-module's *IT suite is the oracle for the whole chain. -->
+
+    <artifactId>audit-donor-module</artifactId>
+    <packaging>jar</packaging>
+
+    <dependencies>
+        <!-- Brings @TableSuperclass AND the META-INF/kekrop/handler.properties
+             descriptor that lets kekrop-maven-plugin auto-resolve TableSuperclassHandler below — same
+             edge as donor-module's own. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+        <!-- Same reasoning as donor-module's own edge (see its pom.xml): the engine's external-call
+             resolver needs JdbcValues/GeneratedSupport's real compiled .class on this module's own
+             build classpath to resolve TableSuperclassHandler's generated code, even though this donor
+             carries zero @Attribute fields of its own. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-core</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+            <version>26.0.2</version>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>@project.version@</version>
+                <executions>
+                    <execution>
+                        <id>kekrop-generate</id>
+                        <!-- The Mojo's defaultPhase is process-classes; bind explicitly for clarity
+                             (precedent: donor-module/pom.xml, sample-app, kekrop-maven-plugin/src/it/sample-rewrite). -->
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

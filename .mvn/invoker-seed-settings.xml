@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Settings for the maven-invoker sandbox builds (INFRA-BUILD-5). The directory named by the environment
+  variable KEKROP_INVOKER_SEED_REPO (CI: the job's Maven repository under .m2/repository; locally:
+  normally ~/.m2/repository) is added as the first repository for artifacts and plugins, ahead of Maven
+  Central, so everything it holds is served from disk and Central is asked only for what it lacks.
+  .mvn/seed-invoker-repo.sh copies what the sandboxes downloaded back into that directory. The root pom
+  wires this file in only when the variable is set. These settings replace the user's settings.xml for
+  the sandboxes.
+-->
+<settings>
+  <profiles>
+    <profile>
+      <id>kekrop-invoker-seed</id>
+      <repositories>
+        <repository>
+          <id>kekrop-invoker-seed</id>
+          <url>file://${env.KEKROP_INVOKER_SEED_REPO}</url>
+          <releases><checksumPolicy>ignore</checksumPolicy></releases>
+          <snapshots><enabled>false</enabled></snapshots>
+        </repository>
+      </repositories>
+      <pluginRepositories>
+        <pluginRepository>
+          <id>kekrop-invoker-seed</id>
+          <url>file://${env.KEKROP_INVOKER_SEED_REPO}</url>
+          <releases><checksumPolicy>ignore</checksumPolicy></releases>
+          <snapshots><enabled>false</enabled></snapshots>
+        </pluginRepository>
+      </pluginRepositories>
+    </profile>
+  </profiles>
+  <activeProfiles>
+    <activeProfile>kekrop-invoker-seed</activeProfile>
+  </activeProfiles>
+</settings>

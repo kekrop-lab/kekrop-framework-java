@@ -1,0 +1,16 @@
+after: [v2]
+checksum: 149ebc45ce8faac04b216a4fb4bfa84ea0e66a1ccd2c6eb97beffd1b25f85ac4
+snapshot:
+  kekrop_se_evo_customer:
+    columns:
+    - {name: full_name, type: STRING, length: 50, precision: -1, scale: -1, notNull: true}
+    - {name: version, type: LONG, length: -1, precision: -1, scale: -1, notNull: false}
+    indexes: []
+    foreignKeys: []
+entries:
+- id: narrow-full-name
+  change-type:
+    table: kekrop_se_evo_customer
+    column: full_name
+    to: {type: STRING, length: 50, notNull: true}
+    using: substring(full_name, 1, 50)

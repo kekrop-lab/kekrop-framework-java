@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.kekrop.framework</groupId>
+        <artifactId>kekrop-framework</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>kekrop-metrics</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Kekrop Metrics</name>
+    <description>A small counter, timer and gauge API with output in the Prometheus text format, so your code never depends on a metrics library.</description>
+    <url>https://github.com/kekrop-lab/kekrop-framework-java/tree/master/kekrop-metrics</url>
+
+    <!-- The framework's metrics API: our own minimal counter/
+         timer/gauge surface, Micrometer behind it as the engine. No Micrometer type is ever exposed by
+         this module's public API — see KekropMetrics's own Javadoc and the ArchUnit guard in
+         src/test — so the engine can be swapped without touching a consumer. Ships into the app
+         (always on, like the service port); defines no configuration keys of its own
+         (METRICS-CONFIG-1). -->
+    <dependencies>
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+            <version>26.0.2</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-engine</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>3.27.7</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- ArchUnit: backs the "no Micrometer type in the public API" oracle — same dependency/version kekrop-model already uses for its own
+             architecture-invariant tests. -->
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit</artifactId>
+            <version>1.4.2</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+</project>

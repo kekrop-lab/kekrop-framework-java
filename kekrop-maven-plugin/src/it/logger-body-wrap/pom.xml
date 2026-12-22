@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- End-to-end acceptance sandbox for kekrop-logger-handler body-wrap. A tiny standalone
+         project (NOT a reactor sibling of the framework build) compiled by a real Maven via maven-invoker.
+         It carries a Target with @Loggable on METHODS covering every wrapper shape (void / non-void,
+         instance / static, an exception-throwing body, plus the args / duration / result / level annotation
+         params), and applies the already-built, UNMODIFIED kekrop-maven-plugin's 'generate' goal by GAV, with
+         kekrop-logger-handler resolved by the plugin through the descriptor of kekrop-logger, so ServiceLoader
+         discovers LoggableHandler in the plugin's handler layer. The plugin moves each original body into a <name>$original helper
+         and installs a generated logging wrapper under the original name. verify.groovy asserts the woven
+         Target.class structurally (kept logger field, <name>$original helper + <name> wrapper, ClassFile.verify
+         validity) AND executionally (loads the class, invokes each shape, and checks it logs and
+         returns/propagates identically to the un-woven behavior). The plugin is consumed, never edited. -->
+
+    <groupId>org.kekrop.it</groupId>
+    <artifactId>logger-body-wrap</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <!-- Compile dependency: Target.java references @org.kekrop.logger.Loggable and org.kekrop.logger.LogLevel,
+             which live in the LIGHT kekrop-logger. This is the sandbox's single project dependency; the HEAVY
+             handler is resolved by the plugin through the descriptor of kekrop-logger (build-time codegen must
+             not leak onto the app classpath). Version is filtered in from the outer build so the isolated IT repo resolves the
+             freshly-installed artifact. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-logger</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>@project.version@</version>
+                <executions>
+                    <execution>
+                        <id>kekrop-generate</id>
+                        <!-- The Mojo's defaultPhase is process-classes; bind explicitly for clarity. -->
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Acceptance sandbox for rebuilding without 'clean' after the bytes of a GENERATED class changed
+         (Task #1064, ENGINE-MANIFEST-2). The handler is the real database handler, which creates the
+         companion classes of an @Table entity from scratch (Context#createClass) - kekrop-sample-handler's
+         SampleCreateHandler also creates a class, but a constant one, so no source change could change its
+         output. The entity exists in two variants that differ only in the length of one attribute: the
+         source folder is chosen by the property 'book.variant' ('a' by default, 'b' when an invocation
+         passes -Dbook.variant=b, see invoker.properties), which is a source change for the compiler exactly
+         like editing the length in place. Both the main entity (woven by 'generate') and a test entity
+         (woven by 'generate-test') are present, so both goals take the whole path. -->
+
+    <groupId>org.kekrop.it</groupId>
+    <artifactId>rebuild-without-clean</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <book.variant>a</book.variant>
+    </properties>
+
+    <dependencies>
+        <!-- The ONLY declared dependency: kekrop-database-core brings the light kekrop-database
+             transitively, whose descriptor the plugin auto-resolves kekrop-database-handler off. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-database-core</artifactId>
+            <version>@project.version@</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <sourceDirectory>src/main/${book.variant}</sourceDirectory>
+        <testSourceDirectory>src/test/${book.variant}</testSourceDirectory>
+        <plugins>
+            <plugin>
+                <groupId>org.kekrop.framework</groupId>
+                <artifactId>kekrop-maven-plugin</artifactId>
+                <version>@project.version@</version>
+                <executions>
+                    <execution>
+                        <id>kekrop-generate</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>kekrop-generate-test</id>
+                        <goals>
+                            <goal>generate-test</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

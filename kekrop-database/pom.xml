@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.kekrop.framework</groupId>
+        <artifactId>kekrop-framework</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>kekrop-database</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Kekrop Database</name>
+    <description>Annotations that turn a plain Java class into a database table. Save, update and delete code is generated at build time, with no reflection.</description>
+    <url>https://github.com/kekrop-lab/kekrop-framework-java/tree/master/kekrop-database</url>
+
+    <!-- api module (DATABASE-STRUCTURE-1): no SQL / no heavy deps. Annotations,
+         logical types and entity/repository contract interfaces land here. org.jetbrains:annotations
+         is `provided` (compile-time nullability contracts only, never a runtime dependency); JUnit5 /
+         AssertJ are test-scope only. kekrop-api carries the @KekropTrigger marker @Table needs so the
+         engine's forgotten-handler diagnostic recognizes it (precedent: kekrop-logger). -->
+    <dependencies>
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-api</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- KekropPage and the shared page/size rule + exception: moved out of this module into
+             the neutral kekrop-paging leaf so kekrop-reference can page without depending on this api jar
+             (whose handler descriptor would pull kekrop-database-handler into its builds). Compile scope:
+             KekropQuery#fetchPage returns its type, so a consumer needs it transitively. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-paging</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+            <version>26.0.2</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-engine</artifactId>
+            <version>5.12.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>3.27.7</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Pin the encoding for filtered *.properties resources to UTF-8. The propertiesEncoding
+                 parameter has no user-property binding, so it must be set as plugin configuration (not a
+                 -D property); when unset, maven-resources-plugin emits the "filtered properties files
+                 encoding not set" INFO warning. UTF-8 matches project.build.sourceEncoding
+                 (precedent: kekrop-sample). -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <version>3.3.1</version>
+                <configuration>
+                    <propertiesEncoding>UTF-8</propertiesEncoding>
+                </configuration>
+            </plugin>
+            <!-- Agent-layer packaging (.claude/stack/java/agent-layer.md "Enabling packaging"): three plugin executions, ready-to-paste per that vendored recipe. Paths below
+                 are exactly as vendored, referenced by path, never copied — the next bootstrap.sh re-vendor
+                 updates the check/descriptor with no hand edit here. No agent-core <parent>/registry
+                 dependency is introduced anywhere below. -->
+            <!-- Runs FIRST, at validate: fails the build with a plain "Some required files are missing"
+                 message naming both vendored paths, before exec-maven-plugin below could otherwise
+                 mis-launch one of them as a class name (see agent-layer.md "The .mvn/ requirement"). -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <version>${maven.enforcer.plugin.version}</version>
+                <executions>
+                    <execution>
+                        <id>agent-layer-vendored-files-exist</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requireFilesExist>
+                                    <files>
+                                        <file>${maven.multiModuleProjectDirectory}/.claude/stack/java/agent-layer-assembly.xml</file>
+                                        <file>${maven.multiModuleProjectDirectory}/.claude/stack/java/tooling/AgentLayerCheck.java</file>
+                                    </files>
+                                </requireFilesExist>
+                            </rules>
+                            <fail>true</fail>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- Runs before packaging (prepare-package): a broken agent layer under src/agent-layer never
+                 reaches the assembly step below and never gets published. New execution id alongside the
+                 root pom's own check-array-nullability execution (root pom, inherited=false) — that one is
+                 left untouched. -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>${exec.maven.plugin.version}</version>
+                <executions>
+                    <execution>
+                        <id>agent-layer-check</id>
+                        <phase>prepare-package</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>java</executable>
+                            <arguments>
+                                <argument>${maven.multiModuleProjectDirectory}/.claude/stack/java/tooling/AgentLayerCheck.java</argument>
+                                <argument>${project.basedir}/src/agent-layer</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- Attaches the agent-layer zip at package. The descriptor's own <id>agent-layer</id> gives
+                 the attached artifact its classifier - no <classifier> configuration needed here. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-assembly-plugin</artifactId>
+                <version>${maven.assembly.plugin.version}</version>
+                <executions>
+                    <execution>
+                        <id>agent-layer-package</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>single</goal>
+                        </goals>
+                        <configuration>
+                            <descriptors>
+                                <descriptor>${maven.multiModuleProjectDirectory}/.claude/stack/java/agent-layer-assembly.xml</descriptor>
+                            </descriptors>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+        <resources>
+            <!-- Descriptor contract: the version in META-INF/kekrop/handler.properties is
+                 stamped by the build from ${project.version}, never hand-typed. Filtering is scoped to
+                 META-INF/kekrop/** so only the descriptor is interpolated; every other resource is copied
+                 verbatim (precedent: kekrop-sample). -->
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+                <includes>
+                    <include>META-INF/kekrop/**</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>false</filtering>
+                <excludes>
+                    <exclude>META-INF/kekrop/**</exclude>
+                </excludes>
+            </resource>
+        </resources>
+    </build>
+
+</project>

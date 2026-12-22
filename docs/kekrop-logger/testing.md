@@ -1,0 +1,5 @@
+### LOGGER-TESTING-1 — The module tests run on the JUL fallback and drive the reflective level delegate through a stand-in backend
+- **kind:** info
+- **depends:** LOGGER-FACADE-2, LOGGER-FACADE-3
+
+No logging library is on the module's default test classpath and none may be added there, so `KekropLogger.getLogger` resolves to the JUL delegate in the module tests. The SLF4J cases of LOGGER-FACADE-3 run on class loaders over jar copies the build puts under `target/slf4j-classpaths`: `slf4j-api` alone, with the `slf4j-simple` provider, and beside `log4j-api` and `log4j-core` (versions are test-only properties). Alone, a line is seen through JUL; with the provider, through SLF4J only, once; beside Log4j2, an `error` line goes to Log4j2 once and to no JUL record. A stand-in `org.slf4j.LoggerFactory` whose `getLogger` returns no logger drives the failed recognition: the facade moves on to JUL, asks SLF4J once, and no call throws. The shared reflective level delegate runs against a recording stand-in backend; Log4j2 is exercised only as the fall-through, not as the sole backend. Tests restore the shared JUL logger state in teardown.

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Acceptance sandbox for the check for dependencies the plugin never processed. A small reactor:
+         'donor' holds a @TableSuperclass, 'model' a @Table entity extending it, 'app' only depends on them.
+         'app' always runs 'generate'; 'donor' and 'model' run it only under the 'woven' profile, so the
+         first invocation has two forgotten modules and the later ones have none
+         (invoker.properties). -->
+    <groupId>org.kekrop.it</groupId>
+    <artifactId>unprocessed-dependency</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>donor</module>
+        <module>model</module>
+        <module>app</module>
+    </modules>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+</project>
