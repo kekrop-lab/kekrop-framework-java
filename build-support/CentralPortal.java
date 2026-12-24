@@ -52,6 +52,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -69,6 +70,27 @@ public final class CentralPortal {
 
     private static PrintStream out = System.out;
     private static PrintStream err = System.err;
+
+    /** The time every limit and pause goes by; the self-test swaps in one that it controls. */
+    interface Clock {
+        long millis();
+
+        void sleep(long millis) throws InterruptedException;
+    }
+
+    private static final Clock SYSTEM_CLOCK = new Clock() {
+        @Override
+        public long millis() {
+            return System.currentTimeMillis();
+        }
+
+        @Override
+        public void sleep(long millis) throws InterruptedException {
+            Thread.sleep(millis);
+        }
+    };
+
+    private static Clock clock = SYSTEM_CLOCK;
 
     /** Where to talk to, how long to wait and the token. The token is held here only to build the header. */
     record Config(String portalUrl, String repoUrl, long waitMillis, long pollMillis, String user, String password) {
@@ -250,7 +272,7 @@ public final class CentralPortal {
     }
 
     static int drop(Config config, String id) {
-        long deadline = System.currentTimeMillis() + config.waitMillis();
+        long deadline = clock.millis() + config.waitMillis();
         String last = "state unknown";
         while (true) {
             String state = null;
@@ -276,12 +298,12 @@ public final class CentralPortal {
             } else {
                 out.println("[central-portal] cannot read the state of deployment " + id + " yet: " + last);
             }
-            long left = deadline - System.currentTimeMillis();
+            long left = deadline - clock.millis();
             if (left <= 0) {
                 return dropFailed(config, id, "it cannot be dropped within " + config.waitMillis() / 1000 + " s (" + last + ")");
             }
             try {
-                Thread.sleep(Math.min(config.pollMillis(), left));
+                clock.sleep(Math.min(config.pollMillis(), left));
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 return dropFailed(config, id, "interrupted while waiting (" + last + ")");
@@ -455,6 +477,27 @@ public final class CentralPortal {
         }
     }
 
+    /**
+     * A clock that only a pause moves, so a verdict of the self-test does not depend on how fast the machine or the fake
+     * server is. A pause of zero or less, or a minute of pauses in all (far more than every scenario together needs),
+     * means that a time limit was not honoured: the test then fails instead of hanging.
+     */
+    private static final class VirtualClock implements Clock {
+        private final AtomicLong now = new AtomicLong();
+
+        @Override
+        public long millis() {
+            return now.get();
+        }
+
+        @Override
+        public void sleep(long millis) {
+            if (millis <= 0 || now.addAndGet(millis) > 60_000) {
+                throw new IllegalStateException("a time limit of the program was not honoured");
+            }
+        }
+    }
+
     private static int failures;
 
     private static void check(String name, boolean ok) {
@@ -480,6 +523,7 @@ public final class CentralPortal {
         try (Fake fake = new Fake()) {
             out = sink;
             err = sink;
+            clock = new VirtualClock();
             Config config = new Config(fake.url(), fake.url(), 600, 20, "user-x", "secret-y");
             String header = config.authHeader();
 
@@ -619,6 +663,7 @@ public final class CentralPortal {
         } finally {
             out = realOut;
             err = realErr;
+            clock = SYSTEM_CLOCK;
         }
         if (failures > 0) {
             System.err.println("[central-portal] self-test FAILED - " + failures + " check(s)");

@@ -279,7 +279,7 @@ public record Transfer(@NotNull String iban) implements Payment {}
 ## Responses, status codes and errors
 
 **Exactly two paths, no third.** Success: the code from `@Status(...)` on the method, else `200`, and
-`204` for `void`. Failure: an exception, whose code comes from `@StatusCode(...)` on the exception
+`204` for `void` and for `Outcome<Void, R>`. Failure: an exception, whose code comes from `@StatusCode(...)` on the exception
 class — walking that class's own superclass chain, so a subclass of a ready-made exception inherits its
 mapped status unless it redeclares its own. **The status is therefore always known at build time**,
 which is what makes the generated documentation ([Generated API documentation](#generated-api-documentation)) complete.
@@ -490,7 +490,7 @@ the build, so it is declared for the generated documentation with `@ResponseHead
 (`org.jetbrains.annotations.Nullable`; add `org.jetbrains:annotations` to your build, `provided` scope). A
 `@Nullable` return that is `null` answers `404` with an empty body, whatever `@Status` says. The build cannot
 see inside your method body, so mark every return that may be `null` as `@Nullable`. The build itself insists on
-the annotation only for a `Response<Void>` return.
+the annotation only for a bare `Void` or a `Response<Void>` return.
 
 **Response headers/cookies come from returning `Response<T>`** — body + headers/cookies only, **never**
 the status (that always comes from `@Status`/`@StatusCode`, above). A concrete generic argument is
@@ -520,7 +520,27 @@ public static @NotNull Outcome<Order, StockLow> place(@NotNull @Body OrderReques
 
 * **The answer.** A refusal is written as `application/problem+json`: `status`, `title`, `detail`, `code`, then one
   member per record component in declaration order (a `null` component is omitted); there is no `errors` member.
-  It carries no header or cookie of the route. A success is answered exactly as a returned `Response`.
+  It carries no header or cookie of the route. A success is answered exactly as a returned `Response`, except on
+  an `Outcome<Void, R>` route (below).
+* **No body on success.** Declare `Outcome<Void, R>` and return `Outcome.ok()`: the answer is `204` with no body
+  and no `Content-Type`, whatever `@Status` says, and no `@Nullable` is needed. To send headers or cookies with
+  it, return `Outcome.ok(Response...)` with a `null` body, such as
+  `Outcome.ok(Response.<Void>of(null).header("X-Deleted", "1"))`. OpenAPI lists the `204` without content.
+  `@ConditionalGet` on such a route fails the build.
+
+  ```java
+  @Delete("/items/{id}")
+  public static @NotNull Outcome<Void, HasChildren> delete(@NotNull IdPath path) {
+      int children = childrenOf(path.id());
+      if (children > 0) {
+          return Outcome.refuse(new HasChildren(children));
+      }
+      remove(path.id());
+      return Outcome.ok();
+  }
+  ```
+
+  Here `HasChildren` is a refusal record like `StockLow` above.
 * **Reading the outcome.** `refused()` tells the two apart; `response()` or `refusal()` of the other kind throws
   `IllegalStateException`.
 * **Fail-fast.** The build fails, naming the route, the type and the rule, for a refusal record without
@@ -540,8 +560,9 @@ public static @NotNull Outcome<Order, StockLow> place(@NotNull @Body OrderReques
   without running the route again.
 
 **Conditional GET (`@ConditionalGet`, `304 Not Modified`).** A `@Get` or `@Head` route that returns
-`Response<T>` may be marked `@ConditionalGet` (no members). It then may answer `304` by returning
-`Response.notModified(entityTag)`; the status is still not a free value a route picks, it is that one typed
+`Response<T>`, or `Outcome<T, R>` with a body type, may be marked `@ConditionalGet` (no members). It then may
+answer `304` by returning `Response.notModified(entityTag)` (from an `Outcome` route,
+`Outcome.ok(Response.notModified(entityTag))`); the status is still not a free value a route picks, it is that one typed
 outcome. Your route compares the request tag with its current tag with `EntityTags.matches(ifNoneMatch,
 currentTag)` (`org.kekrop.web`), reading `If-None-Match` through a `@HeaderGroup` as any other header:
 
@@ -571,8 +592,8 @@ public static @NotNull Response<Catalog> catalog(@NotNull CatalogHeaders headers
   `ETag` among them; add `Cache-Control` or `Vary` with `header(...)`), no body and no `Content-Type`. Any
   other return of the route gets the normal answer, `@Status` included. You write the `ETag` of the `200`
   yourself, as the example does.
-* **Fail-fast.** `@ConditionalGet` on a method that is not `@Get` or `@Head`, or whose return type is not
-  `Response<T>`, fails the build with a `RouteTableException`. Returning `Response.notModified(...)` from a
+* **Fail-fast.** `@ConditionalGet` on a method that is not `@Get` or `@Head`, or whose return type is neither
+  `Response<T>` nor `Outcome<T, R>` with a body type (`Outcome<Void, R>` is not allowed), fails the build with a `RouteTableException`. Returning `Response.notModified(...)` from a
   route without `@ConditionalGet` is a defect of the route: it answers `500`, never `304`.
 * **Documentation.** The OpenAPI operation of such a route lists a `304` with no content and an `ETag`
   header ([Generated API documentation](#generated-api-documentation)); any other operation lists no `304`.

@@ -2172,17 +2172,21 @@ final class DispatcherGenerator {
     }
 
     /**
-     * Emits the route call and the code that answers from its result: a {@code void} method answers 204; any
-     * other return is written as {@code successCode}, or 404 for a {@code @Nullable} {@code null}
-     * (WEB-HANDLER-DISPATCHER-15 and -16 for the {@code Response} paths below). A {@code Response<T>} return
-     * additionally has its headers and cookies copied to the response before its body is written, and a
-     * {@code @ConditionalGet} route may instead answer 304 with only those headers and cookies.
+     * Emits the route call and the code that answers from its result: a {@code void} method answers 204, and so
+     * does a success of an {@code Outcome<Void, R>}, with the headers and cookies of its {@code Response}
+     * (WEB-HANDLER-OUTCOME-20); any other return is written as {@code successCode}, or 404 for a
+     * {@code @Nullable} {@code null} (WEB-HANDLER-DISPATCHER-15 and -16 for the {@code Response} paths below). A
+     * refused {@code Outcome} is answered first and goes no further. A {@code Response<T>}, returned or carried
+     * by an {@code Outcome}, additionally has its headers and cookies copied to the response before its body is
+     * written, and a {@code @ConditionalGet} route may instead answer 304 with only those headers and cookies.
      *
      * @param sink          receives the generated statements, never {@code null}
      * @param controller    the controller class, never {@code null}
      * @param method        the route method called, never {@code null}
      * @param returnInfo    the resolved return of {@code method}, never {@code null}
-     * @param successCode   the status of an ordinary success, from {@code @Status} or the implicit {@code 200}
+     * @param successCode   the status of a success, as {@link RouteTableBuilder#resolveSuccessCode} resolves it
+     * @param refusals      the refusals of an {@code Outcome} return, empty for any other route, never
+     *                      {@code null}
      * @param responseParam the generated handler's response parameter, never {@code null}
      * @param callArgs      one argument expression per parameter of {@code method}, in order, never {@code null}
      * @throws RouteTableException if the route returns a primitive, which has no runtime writer
@@ -2365,6 +2369,27 @@ final class DispatcherGenerator {
                         .withInitializer(cookiesList)
                         .build());
         sink.withStatement(buildCookieCopyLoop(cookiesVar, responseParam));
+
+        if (returnInfo.bodilessSuccess()) {
+            // Never the JSON path, and the null body is not a 404 (WEB-HANDLER-OUTCOME-20). The
+            // defect check
+            // above already refused a not-modified outcome, and @ConditionalGet cannot be on this
+            // route.
+            sink.withStatement(
+                    callInstance(
+                            paramRef(responseParam),
+                            KEKROP_WEB_RESPONSE_TYPE,
+                            "status",
+                            VOID_RETURN,
+                            withIntArg(successCode)));
+            sink.withStatement(
+                    callInstance(
+                            paramRef(responseParam),
+                            KEKROP_WEB_RESPONSE_TYPE,
+                            "writeEmpty",
+                            VOID_RETURN));
+            return;
+        }
 
         if (conditionalGet) {
             // The not-modified outcome answers 304 with the headers and cookies copied above and

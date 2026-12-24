@@ -82,6 +82,12 @@ abstract class OutcomeE2eSupport {
                 HttpResponse.BodyHandlers.ofString());
     }
 
+    /** A {@code DELETE} of {@code path}. */
+    @NotNull HttpResponse<String> delete(@NotNull String path) throws Exception {
+        return client.send(HttpRequest.newBuilder(uri(path)).timeout(Duration.ofSeconds(30)).DELETE().build(),
+                HttpResponse.BodyHandlers.ofString());
+    }
+
     /** The OpenAPI document the server serves, read over real HTTP. */
     @NotNull JsonNode servedOpenApi() throws Exception {
         HttpResponse<String> response = client.send(HttpRequest.newBuilder(uri(KekropWeb.OPENAPI_DOCUMENT_PATH)).build(),

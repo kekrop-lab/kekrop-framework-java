@@ -28,10 +28,11 @@ import org.jetbrains.annotations.Nullable;
  * @param parameters        every bound parameter/group-member, in declaration order, never {@code
  *                          null}
  * @param returnTypeName    the fully qualified Java type name of the method's own return type (the
- *                          body type argument when the return type is {@code Response<T>}), or
+ *                          body type argument {@code T} when the return type is {@code Response<T>} or
+ *                          {@code Outcome<T, R>}), or
  *                          {@code "void"}, never {@code null}
- * @param successCode       the success-path HTTP status ({@code @Status}, else 200, or 204 for
- *                          {@code void})
+ * @param successCode       the success-path HTTP status ({@code @Status}, else 200; always 204 for
+ *                          {@code void} and {@code Outcome<Void, R>})
  * @param failureCodes      every failure-path HTTP status this route can reach, sorted ascending,
  *                          never {@code null} or empty (500 is always a member); it includes the
  *                          statuses of the declared {@code throws} types of the route method and of its

@@ -456,12 +456,10 @@ public interface Context {
      * drop the body at write-back. It is therefore <b>rejected fail-fast</b> with a diagnostic naming the class
      * kind. Body-wrapping on enum/interface/record is a later slice.
      * <p>
-     * <b>Non-generic signatures only (v1, user-approved 2026-07-12).</b> The remap key is the method's
-     * {@code name + descriptor}; the engine derives the descriptor itself via the public
-     * {@code TypeMapper.toDescriptor}, which supports erased, non-generic types only. A method whose
-     * parameter or return type is a type variable is therefore <b>rejected fail-fast</b> (the descriptor key
-     * cannot be formed, and the engine must never produce a wrong key). Generic-signature body-wrapping is a
-     * later slice.
+     * <b>No type variable as a parameter or return type (ENGINE-RELOCATION-4).</b> A method is
+     * <b>rejected fail-fast</b> when a parameter type or the return type is itself a type variable or an array
+     * of one ({@code T}, {@code T[]}), whether the class or the method declares it. A type variable only inside
+     * type arguments ({@code List<T>}, {@code <U> int count(List<U>)}) is accepted.
      * <p>
      * <b>Recursion caveat (v1, accepted — not fixed; ENGINE-RELOCATION-10).</b> The moved body's calls are not
      * rewritten, so a self-recursive original re-enters the wrapper (BYTECODE-OPACITY-11,
@@ -475,8 +473,8 @@ public interface Context {
      *                         body-wrapping is unsupported in v1 — the plain-classes-only caveat above), or if
      *                         a method named {@code helperName} with the same descriptor already exists on the
      *                         class (a collision — the operation never silently overwrites or shadows a
-     *                         method), or if {@code method}'s signature carries a type variable so its
-     *                         descriptor key cannot be derived (the non-generic-only v1 caveat above)
+     *                         method), or if a parameter type or the return type of {@code method} is a type
+     *                         variable or an array of one
      */
     void relocateBodyToHelper(@NotNull KekropPlainMethod method, @NotNull String helperName);
 

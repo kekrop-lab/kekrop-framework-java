@@ -9,7 +9,7 @@ configuration example, to package a runnable application, and to seal schema cha
 
 ```xml
 <properties>
-  <kekrop.version>0.45.0</kekrop.version>
+  <kekrop.version>0.46.0</kekrop.version>
 </properties>
 
 <build>

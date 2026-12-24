@@ -510,6 +510,34 @@ class OutcomeBuildRefusalTest {
                 .exists();
     }
 
+    // Pins WEB-HANDLER-OUTCOME-20, WEB-HANDLER-OUTCOME-13.
+    @Test
+    @DisplayName("an @Idempotent route returning Outcome<Void, R> generates and verifies")
+    void anIdempotentBodilessOutcomeRouteGenerates(@TempDir Path dir) throws Exception {
+        Map<String, String> sources =
+                plus(
+                        OutcomeFixtures.twoConflictSources(),
+                        "com.example.BodilessIdempotentController",
+                        controller(
+                                "BodilessIdempotentController",
+                                """
+                                    @Post("/orders") @Idempotent
+                                    public static @NotNull Outcome<Void, Refusal> probe() {
+                                        return Outcome.ok();
+                                    }
+                                """));
+        Prepared prepared = OutcomeFixtures.prepare(dir, "BodilessIdempotentController", sources);
+        addTheIdempotencyModule(prepared.harness());
+
+        prepared.generate(HttpVerb.POST);
+        prepared.harness().buildWriteAndVerifyGenerated();
+
+        assertThat(
+                        dir.resolve(
+                                "com/example/BodilessIdempotentController$PostKekropRegistrar.class"))
+                .exists();
+    }
+
     @NotNull
     private static Map<String, String> idempotentSources(
             @NotNull String name, @NotNull String refusalAnnotations) {
@@ -602,6 +630,51 @@ class OutcomeBuildRefusalTest {
                                 """));
 
         assertRefusedGet(dir, "NullableController", sources, "@Nullable");
+    }
+
+    // Pins WEB-HANDLER-ROUTETABLE-18, WEB-HANDLER-OUTCOME-20.
+    @Test
+    @DisplayName(
+            "ERROR: @ConditionalGet on an Outcome<Void, R> route fails the build, naming the route and that "
+                    + "a success without a body cannot be compared")
+    void aConditionalGetOnABodilessOutcomeFailsTheBuild(@TempDir Path dir) throws Exception {
+        Map<String, String> sources =
+                plus(
+                        OutcomeFixtures.twoConflictSources(),
+                        "com.example.ConditionalVoidController",
+                        controller(
+                                "ConditionalVoidController",
+                                """
+                                    @Get("/items/probe") @ConditionalGet
+                                    public static @NotNull Outcome<Void, Refusal> probe() {
+                                        return Outcome.refuse(new OutOfStock("A-1", 0));
+                                    }
+                                """));
+
+        assertRefusedGet(
+                dir, "ConditionalVoidController", sources, "@ConditionalGet", "Void", "body");
+    }
+
+    // Pins WEB-HANDLER-OUTCOME-11, WEB-HANDLER-OUTCOME-20.
+    @Test
+    @DisplayName(
+            "ERROR: an Outcome<Void, R> return marked @Nullable fails the build, naming the route and "
+                    + "@Nullable")
+    void aNullableBodilessOutcomeFailsTheBuild(@TempDir Path dir) throws Exception {
+        Map<String, String> sources =
+                plus(
+                        OutcomeFixtures.twoConflictSources(),
+                        "com.example.NullableVoidController",
+                        controller(
+                                "NullableVoidController",
+                                """
+                                    @Get("/items/probe") @Nullable
+                                    public static Outcome<Void, Refusal> probe() {
+                                        return Outcome.refuse(new OutOfStock("A-1", 0));
+                                    }
+                                """));
+
+        assertRefusedGet(dir, "NullableVoidController", sources, "@Nullable");
     }
 
     // Pins WEB-HANDLER-OUTCOME-1, WEB-HANDLER-OUTCOME-4.

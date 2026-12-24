@@ -257,16 +257,12 @@ public final class KekropEngine {
         }
 
         emitRunSummary(chain, world, timings);
-        // Before the bytecode write, desugar every non-capturing generated `new T(){body}` in a
-        // changed
+        // Before the bytecode write, desugar every generated `new T(){body}` in a changed
         // class into a named nested satellite (extends/implements T, resolved via the Class-File
-        // API) plus a repointed
-        // `new Outer$anonN()` call site. The satellites register themselves as born-changed
-        // entries, so the
-        // write-once-at-end pass below emits them alongside their outer. A capturing body — or a
-        // body-carrying
-        // `new` the pass does not reach — is a located fail-fast (here, or at the bytecode emitNew
-        // guard).
+        // API) plus a repointed `new Outer$anonN(captures)` call site. The satellites register
+        // themselves as born-changed entries, so the write-once-at-end pass below emits them
+        // alongside their outer. A body the pass cannot hoist soundly — or a body-carrying `new`
+        // it does not reach — is a located fail-fast (here, or at the bytecode emitNew guard).
         new AnonymousClassDesugar(input.classLoader()).desugar(world);
         // The nests of the created classes are resolved before anything is written, so a host that
         // cannot be written fails the build early (ENGINE-CREATION-3).

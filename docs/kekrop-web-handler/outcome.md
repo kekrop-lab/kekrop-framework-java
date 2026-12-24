@@ -12,9 +12,9 @@ A route whose `Outcome<T, R>` has an `R` that is neither a record implementing `
 
 ### WEB-HANDLER-OUTCOME-3 — A success outcome is answered exactly as a route returning that Response is answered
 - **kind:** req
-- **depends:** WEB-HANDLER-OUTCOME-1, WEB-OUTCOME-2, WEB-HANDLER-DISPATCHER-6, WEB-HANDLER-DISPATCHER-8, WEB-HANDLER-DISPATCHER-15, WEB-HANDLER-DISPATCHER-16
+- **depends:** WEB-HANDLER-OUTCOME-1, WEB-OUTCOME-2, WEB-HANDLER-DISPATCHER-6, WEB-HANDLER-DISPATCHER-8, WEB-HANDLER-DISPATCHER-15, WEB-HANDLER-DISPATCHER-16, WEB-HANDLER-OUTCOME-20
 
-When the returned `Outcome` is not refused (WEB-OUTCOME-2), the answer is the one a route returning the carried `Response<T>` gets: `@Status` or the implicit status, the headers and cookies of the `Response`, the body, the `404` of a `null` `@Nullable` body, and the not-modified outcome under `@ConditionalGet` (WEB-HANDLER-DISPATCHER-6, WEB-HANDLER-DISPATCHER-8, WEB-HANDLER-DISPATCHER-15, WEB-HANDLER-DISPATCHER-16). A route returning `Outcome` gets no other success rule of its own.
+When the returned `Outcome` is not refused (WEB-OUTCOME-2), the answer is the one a route returning the carried `Response<T>` gets: `@Status` or the implicit status, the headers and cookies of the `Response`, the body, the `404` of a `null` `@Nullable` body, and the not-modified outcome under `@ConditionalGet` (WEB-HANDLER-DISPATCHER-6, WEB-HANDLER-DISPATCHER-8, WEB-HANDLER-DISPATCHER-15, WEB-HANDLER-DISPATCHER-16). The one exception is a route returning `Outcome<Void, R>` (WEB-HANDLER-OUTCOME-20); any other route returning `Outcome` gets no success rule of its own.
 
 ### WEB-HANDLER-OUTCOME-4 — A refusal outcome is answered through writeRefusal with the status and code resolved at build time for its record type, chosen by a generated type test
 - **kind:** req
@@ -111,3 +111,9 @@ A refusal body is a closed set of members, one per record component (WEB-CORE-RE
 - **depends:** WEB-HANDLER-OUTCOME-18, BYTECODE-OPACITY-4
 
 A refusal record that inherits `@JsonValue` from an interface `default` method builds, because that method is not modelled (BYTECODE-OPACITY-4).
+
+### WEB-HANDLER-OUTCOME-20 — A success of an Outcome<Void, R> route is answered 204 with no body and no Content-Type
+- **kind:** req
+- **depends:** WEB-HANDLER-OUTCOME-1, WEB-HANDLER-OUTCOME-3, WEB-HANDLER-OUTCOME-11, WEB-HANDLER-DISPATCHER-8, WEB-HANDLER-DISPATCHER-16, WEB-HANDLER-IDEMPOTENT-9, WEB-OUTCOME-5
+
+A route returning `Outcome<Void, R>` builds without `@Nullable` (with it, WEB-HANDLER-OUTCOME-11). A success answers `204` with no body and no `Content-Type`, plus the headers and cookies of the carried `Response`. As on a `void` route (WEB-HANDLER-DISPATCHER-8), `204` takes precedence over `@Status`, and the `404` rule of a `null` body does not apply. A not-modified outcome stays the defect of WEB-HANDLER-DISPATCHER-16. On an `@Idempotent` route the `204` is stored and replayed with no body (WEB-HANDLER-IDEMPOTENT-9).

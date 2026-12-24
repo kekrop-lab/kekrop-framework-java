@@ -14,11 +14,10 @@ version: "1.0"
 # recipe (INFRA-RECIPE-1) names the image directly on its `docker run`
 # command line. A key here would be a second, unread copy of that choice.
 
-# Registry settings for the linter's embedded Maven import. The root pom's <parent> (agent-core-parent)
-# comes from the kekrop-lab package registry, and that import never reads `.ci/settings.xml` (only
-# `mvn -s` does); it reads $HOME/.m2/settings.xml. So in CI (CI_PROJECT_DIR set) the settings file is
-# copied there before the scan. It holds only environment-variable references (KEKROP_REGISTRY_HOST is set
-# in .gitlab-ci.yml, USER/TOKEN are inherited group variables). Outside CI the step does nothing.
+# The linter's embedded Maven import fails without a user settings file (`projectData is null`, no library
+# resolved, every finding is noise), and it never reads a file passed by `mvn -s`. So in CI (CI_PROJECT_DIR set)
+# .ci/settings.xml is copied to $HOME/.m2/settings.xml before the scan. Only the file's presence matters.
+# Outside CI the step does nothing.
 bootstrap: sh -c 'if [ -n "${CI_PROJECT_DIR:-}" ]; then mkdir -p "$HOME/.m2" && cp "$CI_PROJECT_DIR/.ci/settings.xml" "$HOME/.m2/settings.xml"; fi'
 
 # Run the project's own IntelliJ inspection profile, so a headless Qodana run and

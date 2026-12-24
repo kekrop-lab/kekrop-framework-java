@@ -11,7 +11,7 @@ which the Maven plugin finds by itself.
 
 ```xml
 <properties>
-  <kekrop.version>0.45.0</kekrop.version>
+  <kekrop.version>0.46.0</kekrop.version>
   <maven.compiler.release>25</maven.compiler.release>
 </properties>
 

@@ -35,6 +35,7 @@ import org.kekrop.model.ast.method.KekropMethod;
 import org.kekrop.model.ast.method.plain.KekropPlainMethod;
 import org.kekrop.model.ast.method.plain.KekropPlainMethodBuilder;
 import org.kekrop.model.ast.modifier.AccessLevel;
+import org.kekrop.model.ast.type.KekropType;
 
 /**
  * The {@link Context} implementation handed to a handler, as a single <b>run-scoped</b> world.
@@ -1066,14 +1067,11 @@ final class ClassWorld implements Context {
         }
 
         // Derive the name+descriptor remap keys the write side matches on. The descriptor is
-        // computed via the
-        // PUBLIC TypeMapper.toDescriptor (user-approved 2026-07-12): on a non-generic signature
-        // this key is
-        // bit-identical to the bytecode write side's erased key, so the remap lookup hits. A
-        // type-variable
-        // signature makes toDescriptor throw — we REJECT fail-fast rather than form a wrong key (v1
-        // caveat).
-        String descriptor = descriptorOf(method, helperName, entry);
+        // computed via the public TypeMapper.toDescriptor (user-approved 2026-07-12): for every
+        // signature it accepts, parameterised types included, this key is bit-identical to the
+        // bytecode write side's erased key, so the remap lookup hits. It rejects a type variable
+        // and an array of one (ENGINE-RELOCATION-8), which we turn into a refusal.
+        String descriptor = descriptorOf(method, entry);
         String originalKey = method.getName() + descriptor;
         // The helper keeps the SAME signature, so its descriptor is identical — only the name
         // differs.
@@ -1141,34 +1139,71 @@ final class ClassWorld implements Context {
 
     /**
      * Computes the {@code (params)return} JVM descriptor of {@code method} via the public
-     * {@link TypeMapper#toDescriptor}, wrapping the type-variable rejection into a clear, located
-     * {@link EngineException}. {@code TypeMapper.toDescriptor} supports erased, non-generic types only and
-     * throws {@link BytecodeException} on a type variable (generics live in the {@code Signature} attribute,
-     * not the erased descriptor), so a generic signature is rejected fail-fast here — the engine must never
-     * form a wrong remap key (the non-generic-only v1 caveat, user-approved 2026-07-12).
+     * {@link TypeMapper#toDescriptor}. That mapper maps a parameterised type to its raw type and rejects a
+     * type variable, also as an array component (ENGINE-RELOCATION-8), so a method with such a parameter or
+     * return type is refused here (ENGINE-RELOCATION-4) rather than given a wrong remap key.
+     *
+     * @param method the method about to be relocated, never {@code null}
+     * @param entry  the entry of the class declaring it, which a refusal names, never {@code null}
+     * @return the descriptor, never {@code null}
+     * @throws EngineException if a parameter type or the return type is a type variable or an array of one
+     */
+    @NotNull
+    private static String descriptorOf(@NotNull KekropPlainMethod method, @NotNull Entry entry) {
+        StringBuilder descriptor = new StringBuilder("(");
+        // A parameter is named by its ordinal: the model's name is a synthetic argN, because
+        // parameter names are not read from the class (BYTECODE-METHODS-7).
+        int ordinal = 0;
+        for (KekropMethodParameter parameter : method.getParameterList()) {
+            String position = "parameter " + ++ordinal;
+            String finding = "its " + position + " has type ";
+            descriptor.append(descriptorOf(parameter.getType(), position, finding, method, entry));
+        }
+        descriptor.append(')');
+        KekropType returnType = method.getReturnType().getType();
+        descriptor.append(
+                descriptorOf(returnType, "the return type", "its return type is ", method, entry));
+        return descriptor.toString();
+    }
+
+    /**
+     * Maps the type at one position of {@code method}'s signature. A refusal states the offending type after
+     * {@code finding} and tells the user to change {@code position}.
+     *
+     * @param type     the parameter or return type to map, never {@code null}
+     * @param position the signature position, as worded in the advice to the user, never {@code null}
+     * @param finding  the words introducing the offending type in a refusal, never {@code null}
+     * @param method   the method about to be relocated, never {@code null}
+     * @param entry    the entry of the class declaring it, never {@code null}
+     * @return the type's JVM descriptor, never {@code null}
+     * @throws EngineException if {@code type} is a type variable or an array of one
      */
     @NotNull
     private static String descriptorOf(
-            @NotNull KekropPlainMethod method, @NotNull String helperName, @NotNull Entry entry) {
+            @NotNull KekropType type,
+            @NotNull String position,
+            @NotNull String finding,
+            @NotNull KekropPlainMethod method,
+            @NotNull Entry entry) {
         try {
-            StringBuilder descriptor = new StringBuilder("(");
-            for (KekropMethodParameter parameter : method.getParameterList()) {
-                descriptor.append(TypeMapper.toDescriptor(parameter.getType()));
-            }
-            descriptor.append(')');
-            descriptor.append(TypeMapper.toDescriptor(method.getReturnType().getType()));
-            return descriptor.toString();
+            return TypeMapper.toDescriptor(type);
         } catch (BytecodeException e) {
+            // The cause is deliberately not chained: Maven appends cause messages to the error
+            // line, and this one speaks in engine internals the framework user cannot act on.
             throw new EngineException(
-                    "cannot relocate method '"
+                    "cannot wrap method '"
                             + method.getName()
-                            + "' into helper '"
-                            + helperName
-                            + "' on "
+                            + "' of "
                             + entry.currentModel().getQName()
-                            + ": its signature carries a generic type variable, so the name+descriptor remap key "
-                            + "cannot be derived — relocation supports non-generic signatures only (v1)",
-                    e);
+                            + ": "
+                            + finding
+                            + type.getName()
+                            + ", which is not a class but a type variable or an array of one, and that "
+                            + "is not supported; a type variable only inside type arguments (as in "
+                            + "List<T>) is fine; use a concrete type for "
+                            + position
+                            + ", or leave the method unwrapped by removing the annotation that asks for "
+                            + "the wrapping");
         }
     }
 
@@ -1639,7 +1674,7 @@ final class ClassWorld implements Context {
          * Records a relocated opaque body in this class's remap table: {@code targetKey} (the
          * {@code name + descriptor} the body is emitted under — the helper) maps to {@code sourceKey} (the
          * {@code name + descriptor} the body is copied from in the original bytes — the original method).
-         * Called by {@link ClassWorld#relocateBodyToHelper} after the collision and generic-signature guards
+         * Called by {@link ClassWorld#relocateBodyToHelper} after the type-variable and collision guards
          * pass.
          *
          * @param targetKey the helper's {@code name + descriptor} (as emitted), never {@code null}

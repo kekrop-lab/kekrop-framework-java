@@ -14,19 +14,22 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.List;
+import java.util.stream.Stream;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.io.TempDir;
 import org.kekrop.bytecode.BytecodeMapper;
 import org.kekrop.bytecode.testing.BytecodeAssertions;
 import org.kekrop.engine.relocate.RelocateBodyToHelperHandler;
 import org.kekrop.engine.relocate.RelocateCollisionHandler;
 import org.kekrop.engine.relocate.RelocateCollisionTarget;
-import org.kekrop.engine.relocate.RelocateGenericHandler;
-import org.kekrop.engine.relocate.RelocateGenericTarget;
 import org.kekrop.engine.relocate.RelocateInterfaceTarget;
 import org.kekrop.engine.relocate.RelocateNonPlainHandler;
+import org.kekrop.engine.relocate.RelocateRefusedShapes;
+import org.kekrop.engine.relocate.RelocateSoleMethodHandler;
 import org.kekrop.engine.relocate.RelocateTarget;
 import org.kekrop.model.ast.class_.plain.KekropPlainClass;
 import org.kekrop.model.ast.method.plain.KekropPlainMethod;
@@ -48,9 +51,9 @@ import org.kekrop.model.ast.method.plain.KekropPlainMethod;
  *       behaviour <em>plus</em> the wrapper's addition.</li>
  *   <li><b>Collision guard</b> — relocating into a {@code helperName + descriptor} that already exists
  *       fails fast with a clear diagnostic (no silent overwrite/shadow).</li>
- *   <li><b>Non-generic-only v1 caveat</b> — relocating a method whose signature carries a type variable
- *       is rejected fail-fast (the descriptor key cannot be derived; the engine must not produce a wrong
- *       key), per the user-approved 2026-07-12 decision.</li>
+ *   <li><b>Type-variable refusal</b> — relocating a method with a parameter or return type that is a
+ *       type variable or an array of one is refused, with a message that says what is refused and what to
+ *       do about it.</li>
  *   <li><b>Plain-classes-only v1 caveat</b> — relocating on a non-plain kind (an interface, whose methods
  *       are {@code KekropPlainMethod} too) is rejected fail-fast with a clear {@code EngineException} rather
  *       than a raw {@code ClassCastException}, since the bytecode write side carries a verbatim opaque body for
@@ -137,30 +140,118 @@ class KekropEngineRelocateBodyToHelperWriteBackTest {
 
     // Pins ENGINE-RELOCATION-4.
     // Pins FRAMEWORK-OPACITY-6
+    @TestFactory
+    @DisplayName("a parameter or return type that is a type variable or an array of one is refused")
+    Stream<DynamicTest> relocateTypeVariableTypedMethodIsRefused() {
+        return Stream.of(
+                        RelocateRefusedShapes.ClassScalarIn.class,
+                        RelocateRefusedShapes.ClassArrayIn.class,
+                        RelocateRefusedShapes.ClassScalarOut.class,
+                        RelocateRefusedShapes.ClassArrayOut.class,
+                        RelocateRefusedShapes.MethodScalarIn.class,
+                        RelocateRefusedShapes.MethodArrayIn.class,
+                        RelocateRefusedShapes.MethodScalarOut.class,
+                        RelocateRefusedShapes.MethodArrayOut.class)
+                .map(shape ->
+                        DynamicTest.dynamicTest(
+                                shape.getSimpleName() + " is refused and left unwritten",
+                                () -> assertRefusedAndUntouched(shape)));
+    }
+
+    // Pins ENGINE-RELOCATION-4.
     @Test
-    @DisplayName("non-generic-only v1: relocating a type-variable signature is rejected fail-fast")
-    void relocateGenericSignatureMethodFailsFast(@TempDir Path classesDir, @TempDir Path serviceDir)
-            throws Exception {
-        // Arrange: the target's identity(T) carries a type variable in its parameter and return
-        // positions.
-        copyCompiledClassInto(classesDir, RelocateGenericTarget.class);
-        ClassLoader handlers = isolatedHandlers(serviceDir, RelocateGenericHandler.class.getName());
+    @DisplayName("the refusal names the class and the method")
+    void refusalNamesClassAndMethod() throws Exception {
+        String message = refusalMessage(RelocateRefusedShapes.ClassScalarIn.class);
 
-        // Act: the run drives the handler, which asks to relocate the generic method.
-        Throwable thrown =
-                catchThrowable(() -> new KekropEngine().run(new EngineInput(classesDir, handlers)));
+        assertThat(message)
+                .contains(RelocateRefusedShapes.ClassScalarIn.class.getName())
+                .containsPattern("\\bstore\\b");
+    }
 
-        // Assert: it fails fast (the descriptor key cannot be derived for a type variable, so the
-        // engine
-        // must reject rather than produce a wrong key) with a diagnostic about the
-        // generic/type-variable
-        // signature.
-        assertThat(thrown)
-                .as("relocating a type-variable signature must fail fast")
-                .isInstanceOf(RuntimeException.class);
-        assertThat(causeChainText(thrown).toLowerCase())
-                .as("the rejection diagnostic must point at the generic/type-variable signature")
-                .containsAnyOf("generic", "type variable", "typevariable", "descriptor");
+    // Pins ENGINE-RELOCATION-4.
+    @TestFactory
+    @DisplayName(
+            "the refusal of a parameter names it by its ordinal from one, never by a model name")
+    Stream<DynamicTest> refusalNamesTheOffendingParameter() {
+        return Stream.of(
+                        RelocateRefusedShapes.ClassScalarIn.class,
+                        RelocateRefusedShapes.ClassArrayIn.class)
+                .map(shape ->
+                        DynamicTest.dynamicTest(
+                                shape.getSimpleName() + " names parameter 2",
+                                () ->
+                                        assertThat(refusalMessage(shape))
+                                                .containsPattern("\\bparameter 2\\b")
+                                                .doesNotContainPattern("\\bparameter 1\\b")
+                                                .doesNotContainPattern("\\barg\\d")));
+    }
+
+    // Pins ENGINE-RELOCATION-4.
+    @Test
+    @DisplayName("the refusal of a return type names that return type")
+    void refusalNamesTheOffendingReturnType() throws Exception {
+        String message = refusalMessage(RelocateRefusedShapes.MethodScalarOut.class);
+
+        assertThat(message)
+                .containsPattern("(?i)return[^.;]{0,60}\\bAnswer\\b|\\bAnswer\\b[^.;]{0,60}return");
+    }
+
+    // Pins ENGINE-RELOCATION-4.
+    @Test
+    @DisplayName("the refusal says that a type variable or an array of one is what is refused")
+    void refusalSaysWhatShapeIsRefused() throws Exception {
+        String message = refusalMessage(RelocateRefusedShapes.ClassScalarIn.class);
+
+        assertThat(message).containsIgnoringCase("type variable").containsIgnoringCase("array");
+    }
+
+    // Pins ENGINE-RELOCATION-4.
+    @Test
+    @DisplayName("the refusal says that a type variable inside type arguments is fine")
+    void refusalSaysTypeArgumentsAreFine() throws Exception {
+        String message = refusalMessage(RelocateRefusedShapes.ClassScalarIn.class);
+
+        assertThat(message.split("(?<=[.;])\\s"))
+                .anySatisfy(sentence ->
+                        assertThat(sentence)
+                                .containsPattern("(?i)\\b(type|generic) arguments?\\b")
+                                .containsPattern(
+                                        "(?i)\\b(fine|accept\\w*|allow\\w*|support\\w*"
+                                                + "|permit\\w*|wrapped|ok)\\b"));
+    }
+
+    // Pins ENGINE-RELOCATION-4.
+    @Test
+    @DisplayName("the refusal says to use a type that is not a type variable")
+    void refusalSuggestsAnotherType() throws Exception {
+        String message = refusalMessage(RelocateRefusedShapes.ClassScalarIn.class);
+
+        assertThat(message)
+                .containsPattern(
+                        "(?i)not (a |itself a )?type variable|other than a type variable"
+                                + "|concrete type|non-generic type|specific type");
+    }
+
+    // Pins ENGINE-RELOCATION-4.
+    @Test
+    @DisplayName("the refusal says how to leave the method unwrapped")
+    void refusalSuggestsLeavingTheMethodUnwrapped() throws Exception {
+        String message = refusalMessage(RelocateRefusedShapes.ClassScalarIn.class);
+
+        assertThat(message).containsPattern("(?i)\\b(remov|drop|delet)\\w*");
+    }
+
+    // Pins ENGINE-RELOCATION-4.
+    @Test
+    @DisplayName("the refusal uses no term of the engine's internals")
+    void refusalUsesNoEngineInternalTerm() throws Exception {
+        String message = refusalMessage(RelocateRefusedShapes.ClassScalarIn.class);
+
+        assertThat(message)
+                .doesNotContainIgnoringCase("remap")
+                .doesNotContainIgnoringCase("descriptor")
+                .doesNotContainPattern("\\bv1\\b");
     }
 
     // Pins ENGINE-RELOCATION-5.
@@ -205,6 +296,44 @@ class KekropEngineRelocateBodyToHelperWriteBackTest {
 
     // --- Fixture helpers (mirror KekropEngineExternalCallWriteBackTest /
     // KekropEngineNewClassWriteBackTest) ---
+
+    private void assertRefusedAndUntouched(@NotNull Class<?> shape) throws Exception {
+        Path classesDir = Files.createTempDirectory("refused-classes");
+        Path classFile = copyCompiledClassInto(classesDir, shape);
+        byte[] before = Files.readAllBytes(classFile);
+
+        Throwable thrown = runRefused(classesDir);
+
+        assertThat(thrown).isInstanceOf(EngineException.class);
+        assertThat(causeChainText(thrown)).containsIgnoringCase("type variable");
+        assertThat(Files.readAllBytes(classFile)).isEqualTo(before);
+    }
+
+    /** The message of the innermost {@link EngineException} a run over {@code shape} fails with. */
+    @NotNull
+    private String refusalMessage(@NotNull Class<?> shape) throws Exception {
+        Path classesDir = Files.createTempDirectory("refused-classes");
+        copyCompiledClassInto(classesDir, shape);
+
+        Throwable thrown = runRefused(classesDir);
+
+        assertThat(thrown).isInstanceOf(EngineException.class);
+        String message = null;
+        for (Throwable current = thrown; current != null; current = current.getCause()) {
+            if (current instanceof EngineException) {
+                message = current.getMessage();
+            }
+        }
+        assertThat(message).isNotNull();
+        return message;
+    }
+
+    private Throwable runRefused(@NotNull Path classesDir) throws IOException {
+        Path serviceDir = Files.createTempDirectory("refused-service");
+        ClassLoader handlers =
+                isolatedHandlers(serviceDir, RelocateSoleMethodHandler.class.getName());
+        return catchThrowable(() -> new KekropEngine().run(new EngineInput(classesDir, handlers)));
+    }
 
     /** Flattens a throwable and its whole cause chain into one string, for robust diagnostic assertions. */
     @NotNull

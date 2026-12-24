@@ -103,9 +103,54 @@ class OutcomeOpenApiTest {
         return sources;
     }
 
+    /** The route without a success body; kept apart so that the routes above do not depend on it. */
+    @NotNull
+    private static Map<String, String> bodilessSources() {
+        Map<String, String> sources = new LinkedHashMap<>(OutcomeFixtures.twoConflictSources());
+        sources.put(
+                CONTROLLER,
+                controller(
+                        "OpenApiOutcomeController",
+                        """
+                            @Get("/items/gone") @Status(202) @ResponseHeader(name = "X-Deleted", doc = "the count")
+                            public static @NotNull Outcome<Void, Refusal> gone() {
+                                return Outcome.refuse(new PriceChanged(1L));
+                            }
+                        """));
+        return sources;
+    }
+
+    /** The {@code void} and {@code Response<Void>} routes, described as before. */
+    @NotNull
+    private static Map<String, String> otherBodilessSources() {
+        Map<String, String> sources = new LinkedHashMap<>(OutcomeFixtures.twoConflictSources());
+        sources.put(
+                CONTROLLER,
+                controller(
+                        "OpenApiOutcomeController",
+                        """
+                            @Get("/items/void")
+                            public static void plain() {
+                            }
+                        """,
+                        """
+                            @Get("/items/response")
+                            public static @Nullable Response<Void> response() {
+                                return Response.of(null);
+                            }
+                        """));
+        return sources;
+    }
+
     @NotNull
     private static Map<String, Object> fragment(@NotNull Path dir) throws Exception {
-        Map<String, KekropClass<?>> compiled = VariantsFixtures.compile(dir, sources());
+        return fragment(dir, sources());
+    }
+
+    @NotNull
+    private static Map<String, Object> fragment(
+            @NotNull Path dir, @NotNull Map<String, String> sources) throws Exception {
+        Map<String, KekropClass<?>> compiled = VariantsFixtures.compile(dir, sources);
         List<KekropClass<?>> neighbors =
                 new ArrayList<>(List.of(VariantsFixtures.neighborsOf(compiled, CONTROLLER)));
         neighbors.add(realClass(org.kekrop.web.KekropRefusal.class));
@@ -390,6 +435,74 @@ class OutcomeOpenApiTest {
                 .hasMessageContaining("PlainHeaderController")
                 .hasMessageContaining("bare")
                 .hasMessageContaining("@ResponseHeader");
+    }
+
+    // Pins WEB-HANDLER-OPENAPI-34, WEB-HANDLER-OUTCOME-20.
+    @Test
+    @DisplayName(
+            "the operation of an Outcome<Void, R> route lists a 204 with no content, whatever @Status says, "
+                    + "and no 200 or 202")
+    void aBodilessSuccessIsA204WithoutContent(@TempDir Path dir) throws Exception {
+        Map<String, Object> fragment = fragment(dir, bodilessSources());
+
+        Map<String, Object> responses = responses(fragment, "/items/gone");
+
+        assertThat(responses).containsKey("204").doesNotContainKeys("200", "202", "404");
+        assertThat(descriptionOf(responses, "204")).isEqualTo("No Content");
+        assertThat(asMap(responses.get("204"))).doesNotContainKey("content");
+    }
+
+    // Pins WEB-HANDLER-OPENAPI-34, WEB-HANDLER-OPENAPI-13.
+    @Test
+    @DisplayName("a @ResponseHeader of an Outcome<Void, R> route is listed on its 204 only")
+    void theHeadersOfABodilessSuccessAreListedOnThe204(@TempDir Path dir) throws Exception {
+        Map<String, Object> fragment = fragment(dir, bodilessSources());
+
+        Map<String, Object> responses = responses(fragment, "/items/gone");
+
+        Map<String, Object> headers = asMap(asMap(responses.get("204")).get("headers"));
+        assertThat(headers).containsOnlyKeys("X-Deleted");
+        assertThat(asMap(responses.get("409"))).doesNotContainKey("headers");
+    }
+
+    // Pins WEB-HANDLER-OPENAPI-34, WEB-HANDLER-OUTCOME-14.
+    @Test
+    @DisplayName(
+            "an Outcome<Void, R> route lists its refusals as any Outcome route and no Void schema is emitted")
+    void theRefusalsOfABodilessRouteAreListedWithoutAVoidSchema(@TempDir Path dir)
+            throws Exception {
+        Map<String, Object> fragment = fragment(dir, bodilessSources());
+
+        Map<String, Object> schema = schemaOf(responses(fragment, "/items/gone"), "409");
+
+        assertThat(oneOfRefs(schema)).hasSize(2);
+        assertThat(documentedCodes(fragment, schema))
+                .containsExactlyInAnyOrder("OUT_OF_STOCK", "PRICE_CHANGED");
+        assertThat(asMap(asMap(fragment.get("components")).get("schemas")).keySet())
+                .noneMatch(name -> name.contains("Void"));
+    }
+
+    // Pins WEB-HANDLER-OPENAPI-11.
+    @Test
+    @DisplayName("PIN: a void route lists a 204 with no content, as before")
+    void aVoidRouteIsDescribedAsBefore(@TempDir Path dir) throws Exception {
+        Map<String, Object> fragment = fragment(dir, otherBodilessSources());
+
+        Map<String, Object> responses = responses(fragment, "/items/void");
+
+        assertThat(responses).containsKey("204").doesNotContainKey("200");
+        assertThat(asMap(responses.get("204"))).doesNotContainKey("content");
+    }
+
+    // Pins WEB-HANDLER-OPENAPI-11.
+    @Test
+    @DisplayName("PIN: a @Nullable Response<Void> route keeps its 200 and 404, as before")
+    void aResponseVoidRouteIsDescribedAsBefore(@TempDir Path dir) throws Exception {
+        Map<String, Object> fragment = fragment(dir, otherBodilessSources());
+
+        Map<String, Object> responses = responses(fragment, "/items/response");
+
+        assertThat(responses).containsKeys("200", "404").doesNotContainKey("204");
     }
 
     // Pins WEB-HANDLER-OUTCOME-14, WEB-HANDLER-FAILURECODES-11.

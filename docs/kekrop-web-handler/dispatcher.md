@@ -35,9 +35,9 @@ The `Response` carried by the success outcome of a route returning `Outcome` is 
 
 ### WEB-HANDLER-DISPATCHER-8 — A void route answers 204, otherwise the @Status value or 200, and a null @Nullable result answers 404
 - **kind:** req
-- **depends:** WEB-HANDLER-DISPATCHER-6, WEB-HANDLER-DISPATCHER-15, WEB-HANDLER-NULLABILITY-1, WEB-HANDLER-OUTCOME-4
+- **depends:** WEB-HANDLER-DISPATCHER-6, WEB-HANDLER-DISPATCHER-15, WEB-HANDLER-NULLABILITY-1, WEB-HANDLER-OUTCOME-4, WEB-HANDLER-OUTCOME-20
 
-`RouteTableBuilder.resolveSuccessCode` returns `204` for a `void` method and otherwise the value of `@Status`, else `200`; `204` takes precedence over `@Status`. A `@Nullable` return, bare or the body of a `Response<T>`, that is actually `null` at runtime answers `404` with an empty body and no problem object. These rules govern the success answer of a route only: the refusal outcome of a route returning `Outcome` answers the status of its record and takes neither `@Status` nor the `404` rule (WEB-HANDLER-OUTCOME-4), and a not-modified outcome of a `@ConditionalGet` route answers `304` (WEB-HANDLER-DISPATCHER-15), takes neither the `@Status` value nor the `404` rule, and is never read as a `null` body.
+`RouteTableBuilder.resolveSuccessCode` returns `204` for a `void` method and for a route returning `Outcome<Void, R>` (WEB-HANDLER-OUTCOME-20), and otherwise the value of `@Status`, else `200`; `204` takes precedence over `@Status`. A `@Nullable` return, bare or the body of a `Response<T>`, that is actually `null` at runtime answers `404` with an empty body and no problem object. These rules govern the success answer of a route only: the refusal outcome of a route returning `Outcome` answers the status of its record and takes neither `@Status` nor the `404` rule (WEB-HANDLER-OUTCOME-4), and a not-modified outcome of a `@ConditionalGet` route answers `304` (WEB-HANDLER-DISPATCHER-15), takes neither the `@Status` value nor the `404` rule, and is never read as a `null` body.
 
 ### WEB-HANDLER-DISPATCHER-9 — A thrown exception recognized through @StatusCode is mapped to that status with the walk the build-time failure codes use
 - **kind:** req
@@ -61,7 +61,7 @@ Such an exception, with status 500 or no resolvable status, is left to `RequestD
 - **kind:** req
 - **depends:** WEB-HANDLER-DISPATCHER-2, ENGINE-RELOCATION-1
 
-`Context.relocateBodyToHelper` creates the helper with the same signature and modifiers, and `static` is not among its documented exclusions (constructors and static initializers, non-plain class kinds, a generic signature; ENGINE-RELOCATION-1), so the body of a static controller method woven by `LoggableHandler` is relocated and still invoked by the generated dispatcher.
+`Context.relocateBodyToHelper` creates the helper with the same signature and modifiers, and `static` is not among its documented exclusions (constructors and static initializers, non-plain class kinds, a parameter or return type that is itself a type variable or an array of one; ENGINE-RELOCATION-1), so the body of a static controller method woven by `LoggableHandler` is relocated and still invoked by the generated dispatcher.
 
 ### WEB-HANDLER-DISPATCHER-13 — Every problem title the generated dispatchers write is the status's standard reason phrase (500 is Internal Server Error), resolved at runtime through kekrop-web-core
 - **kind:** req

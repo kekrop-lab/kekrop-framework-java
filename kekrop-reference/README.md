@@ -12,7 +12,7 @@ write and no scanning at run time.
 
 ```xml
 <properties>
-  <kekrop.version>0.45.0</kekrop.version>
+  <kekrop.version>0.46.0</kekrop.version>
   <maven.compiler.release>25</maven.compiler.release>
 </properties>
 
@@ -161,7 +161,7 @@ lists-parent/
   <properties>
     <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <kekrop.version>0.45.0</kekrop.version>
+    <kekrop.version>0.46.0</kekrop.version>
   </properties>
   <modules>
     <module>permissions</module>

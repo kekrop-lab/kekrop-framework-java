@@ -16,11 +16,13 @@ End to end through `run`, relocating `m`'s opaque body into `m$original` and add
 
 Before any mutation the operation reads the accumulated model (a pure read, which never marks the class changed) and throws `EngineException` naming the colliding `helperKey` when a plain method with the helper's name and descriptor already exists. It never silently overwrites or shadows a method. Model equality is name plus parameters, so an equal method is exactly a name-and-descriptor collision. Choosing a free helper name (the `$original` scheme) is the caller's job.
 
-### ENGINE-RELOCATION-4 — A method with a type variable in its signature is rejected fail-fast
+### ENGINE-RELOCATION-4 — A method with a parameter or return type that is a type variable or an array of one is refused
 - **kind:** req
 - **depends:** ENGINE-RELOCATION-8, FRAMEWORK-OPACITY-6
 
-When a parameter or return type is a `KekropTypeVariable`, `TypeMapper.toDescriptor` throws `BytecodeException` and the operation throws `EngineException` naming the generic or type-variable cause, instead of forming a wrong remap key.
+Relocation throws `EngineException` when a parameter type or the return type is itself a type variable or an array of one (`T`, `T[]`), whether the class or the method declares it. A type variable only inside type arguments (`List<T>`, `<U> int count(List<U>)`) is accepted and the method is wrapped.
+
+The message, with no term of the engine's internals, names the class, the method and the refused parameter or return type, says that a type variable (or an array of one) is what is refused while one inside type arguments is fine, and says what to do: give that position a type that is not a type variable, or leave the method unwrapped by removing what asks a handler to wrap it.
 
 ### ENGINE-RELOCATION-5 — Relocation on a class that is not a plain class is rejected fail-fast
 - **kind:** req
@@ -28,11 +30,11 @@ When a parameter or return type is a `KekropTypeVariable`, `TypeMapper.toDescrip
 
 `KekropEnum`, `KekropInterface` and `KekropRecord` all extend `KekropClass<KekropPlainMethod>`, so a member-level dispatch can reach the operation on such a class. The operation reads the cursor model (a pure read) and throws `EngineException` naming the class kind, with no `ClassCastException` in the cause chain.
 
-### ENGINE-RELOCATION-8 — The remap key is formed with the public TypeMapper and supports non-generic signatures only
+### ENGINE-RELOCATION-8 — The remap key is formed with the public TypeMapper, which rejects a type variable and an array of one
 - **kind:** info
 - **depends:** ENGINE-RELOCATION-1
 
-The engine derives `name + descriptor` itself with the public `org.kekrop.bytecode.type.TypeMapper`. On a non-generic signature the key is bit-identical to the bytecode write side's erased key, the two diverging only on a type variable, which `toDescriptor` rejects. The private erased-descriptor logic (`DescriptorErasure`) stays internal to `kekrop-bytecode` and is not exposed.
+The engine derives `name + descriptor` itself with the public `org.kekrop.bytecode.type.TypeMapper`, which maps a parameterised type to its raw type and rejects a type variable, also as an array component. For every signature it accepts, parameterised types included, the key is bit-identical to the bytecode write side's erased key. The private erased-descriptor logic (`DescriptorErasure`) stays internal to `kekrop-bytecode` and is not exposed.
 
 ### ENGINE-RELOCATION-9 — Constructors and static initializers are excluded structurally
 - **kind:** info

@@ -9,11 +9,11 @@ A `@Table` class implements this one interface rather than a split of read-only 
 
 `KekropEntity` is a non-generic interface.
 
-### DATABASE-ENTITY-3 — KekropEntity is non-generic to avoid bridge methods and the engine's generic-signature fail-fasts
+### DATABASE-ENTITY-3 — KekropEntity is non-generic to avoid bridge methods and the engine's refusal to wrap a method typed by a type variable
 - **kind:** info
-- **depends:** DATABASE-ENTITY-2, ENGINE-RELOCATION-4, ENGINE-DESUGAR-12
+- **depends:** DATABASE-ENTITY-2, ENGINE-RELOCATION-4
 
-A generic entity contract would force bridge methods into every handler-generated override and run into the engine's generic-signature fail-fasts (ENGINE-RELOCATION-4 and ENGINE-DESUGAR-12). `KekropTableController`, which no handler generates against, may carry a type parameter.
+A generic entity contract would force bridge methods into every handler-generated override and run into the engine's refusal to wrap a method typed by a type variable (ENGINE-RELOCATION-4). `KekropTableController`, which no handler generates against, may carry a type parameter.
 
 ### DATABASE-ENTITY-4 — Every KekropEntity contract method is a default method
 - **kind:** req

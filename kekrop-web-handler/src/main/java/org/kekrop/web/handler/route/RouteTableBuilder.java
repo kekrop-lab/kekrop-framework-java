@@ -495,9 +495,10 @@ public final class RouteTableBuilder {
 
     /**
      * Build ERROR for {@code @ConditionalGet} on a route occurrence that is not a {@code @Get} or
-     * {@code @Head}, or whose declared return type is neither {@code Response<T>} nor {@code Outcome<T, R>}: a
-     * 304 is only ever answered to a read, and only a {@code Response}, given directly or carried by an
-     * {@code Outcome}, can carry the not-modified outcome (WEB-HANDLER-ROUTETABLE-18).
+     * {@code @Head}, or whose declared return type is neither {@code Response<T>} nor {@code Outcome<T, R>}
+     * with a body type: a 304 is only ever answered to a read, only a {@code Response}, given directly or
+     * carried by an {@code Outcome}, can carry the not-modified outcome, and an {@code Outcome<Void, R>} has no
+     * representation to compare (WEB-HANDLER-ROUTETABLE-18).
      * Package-private: {@code DispatcherGenerator} runs the same check, never a second copy. A method without
      * the annotation passes.
      *
@@ -507,7 +508,7 @@ public final class RouteTableBuilder {
      *                   route for several verbs is checked once per occurrence
      * @throws RouteTableException if the annotation is present and {@code verb} is neither {@code GET} nor
      *                             {@code HEAD}, or the declared return type is neither {@code Response} nor
-     *                             {@code Outcome}
+     *                             {@code Outcome}, or it is {@code Outcome<Void, R>}
      */
     static void checkConditionalGet(
             @NotNull KekropPlainClass controller,
@@ -539,6 +540,14 @@ public final class RouteTableBuilder {
                             + " but it is '"
                             + declared.getName()
                             + "'");
+        }
+        if (OutcomeSupport.OUTCOME_QNAME.equals(complex.getName())
+                && !complex.getArgumentList().isEmpty()
+                && VOID_WRAPPER.equals(complex.getArgumentList().getFirst().getType().getName())) {
+            throw new RouteTableException(
+                    routeSite(controller, method)
+                            + ": @ConditionalGet is not allowed on a route returning Outcome<Void, R>: a success"
+                            + " without a body has no representation to compare");
         }
     }
 
@@ -1288,19 +1297,28 @@ public final class RouteTableBuilder {
     // =============================================
 
     /**
-     * Package-private ({@code OpenApiFragmentGenerator}) — reused, not re-derived.
+     * The resolved return of a route method, from which the generated code and the OpenAPI document are both
+     * built. Package-private ({@code OpenApiFragmentGenerator}) — reused, not re-derived.
      *
+     * @param typeName the erased name of the effective body type ({@code T} of a {@code Response<T>} or
+     *             {@code Outcome<T, R>}), or {@code "void"}
+     * @param nullable the method is marked {@code @Nullable}, so a {@code null} body answers {@code 404}
      * @param type the full, generic-argument-carrying type node this return actually resolves to —
      * the same node {@code typeName} was already erased from, kept alongside
      *             it so a caller that needs {@code KekropPage<UserResponse>}'s own {@code UserResponse}
      *             argument (never visible from {@code typeName} alone) never has to re-walk the method's
      *             own return type a second time. {@code null} only for the {@code isVoid} case, which
      *             carries no type node of its own at all.
+     * @param isVoid the method returns nothing, so there is no result to read
+     * @param bodilessSuccess a success is a {@code 204} without a body: a {@code void} method, or one returning
+     *             {@code Outcome<Void, R>}, which still has a result to read (WEB-HANDLER-OUTCOME-20). Not
+     *             {@code Response<Void>}, whose {@code null} body answers {@code 404}.
      */
     record ReturnInfo(
             @NotNull String typeName,
             boolean nullable,
             boolean isVoid,
+            boolean bodilessSuccess,
             @Nullable KekropType type) {}
 
     /**
@@ -1313,10 +1331,12 @@ public final class RouteTableBuilder {
      *
      * @param controller the controller class, for the error site
      * @param method     the route method
-     * @return the erased name of the effective body type with its nullability and void-ness, never {@code null}
+     * @return the effective body type with its nullability, void-ness and whether a success has a body, never
+     *         {@code null}
      * @throws RouteTableException if the type argument of a {@code Response} or {@code Outcome} is missing,
-     *                             a wildcard or {@code Object}, or a {@code Void} body is not {@code @Nullable},
-     *                             or an {@code Outcome} route is {@code @Nullable} (WEB-HANDLER-OUTCOME-11)
+     *                             a wildcard or {@code Object}; if a {@code Void} body is not {@code @Nullable}
+     *                             (an {@code Outcome<Void, R>} needs none, WEB-HANDLER-OUTCOME-20); or if an
+     *                             {@code Outcome} route is {@code @Nullable} (WEB-HANDLER-OUTCOME-11)
      */
     @NotNull
     static ReturnInfo resolveReturnInfo(
@@ -1335,7 +1355,7 @@ public final class RouteTableBuilder {
         if (declared instanceof org.kekrop.model.ast.type.simple.KekropSimpleType simple
                 && simple.is(
                         org.kekrop.model.ast.type.simple.KekropSimpleType.SimpleTypeEnum.VOID)) {
-            return new ReturnInfo("void", false, true, null);
+            return new ReturnInfo("void", false, true, true, null);
         }
         KekropType effective = declared;
         boolean outcome =
@@ -1390,7 +1410,8 @@ public final class RouteTableBuilder {
             effective = argument.getType();
         }
         String typeName = effective.getName();
-        if (VOID_WRAPPER.equals(typeName) && !nullableAnnotated) {
+        boolean bodilessOutcome = outcome && VOID_WRAPPER.equals(typeName);
+        if (VOID_WRAPPER.equals(typeName) && !nullableAnnotated && !bodilessOutcome) {
             throw new RouteTableException(
                     "route "
                             + controller.getQName()
@@ -1402,13 +1423,21 @@ public final class RouteTableBuilder {
                             + " return type carries no @Nullable — mark it @Nullable (e.g. @Nullable"
                             + " Response<Void>)");
         }
-        return new ReturnInfo(typeName, nullableAnnotated, false, effective);
+        return new ReturnInfo(typeName, nullableAnnotated, false, bodilessOutcome, effective);
     }
 
-    /** Package-private ({@code OpenApiFragmentGenerator}) — reused, not re-derived. */
+    /**
+     * The status of a route's success answer. A bodiless success is {@code 204} whatever {@code @Status} says.
+     * Package-private ({@code OpenApiFragmentGenerator}) — reused, not re-derived, so that the dispatcher and the
+     * OpenAPI document cannot disagree.
+     *
+     * @param method     the route method, read for {@code @Status}, never {@code null}
+     * @param returnInfo the resolved return of {@code method}, never {@code null}
+     * @return {@code 204} for a bodiless success, else the {@code @Status} value, else {@code 200}
+     */
     static int resolveSuccessCode(
             @NotNull KekropPlainMethod method, @NotNull ReturnInfo returnInfo) {
-        if (returnInfo.isVoid()) {
+        if (returnInfo.bodilessSuccess()) {
             return 204;
         }
         KekropAnnotation status = findAnnotation(method.getAnnotationMap(), STATUS);

@@ -22,12 +22,16 @@ The class carries `NestHost`, and the host of the outer class's nest lists it in
 
 Whether `T` is a class or an interface is read through the Class-File API from `ACC_INTERFACE` of its `.class`. The satellite is `extends T` with `super(args)` for a class, or `extends Object implements T` with `super()` for an interface. An absent or malformed `T` is a located `EngineException` build failure. The anonymous body's members are hoisted verbatim; its placeholder qualified name is discarded and the engine owns the `Outer$anonN` naming.
 
-### ENGINE-DESUGAR-5 — A body that uses an enclosing local, parameter or type variable is supported
+### ENGINE-DESUGAR-5 — A desugared body keeps its supertype's type arguments and may use an enclosing local, parameter or type variable
 - **kind:** req
-- **depends:** ENGINE-DESUGAR-1, BYTECODE-GENERICS-13
+- **depends:** ENGINE-DESUGAR-1, BYTECODE-GENERICS-1, BYTECODE-GENERICS-13, BYTECODE-BRIDGES-12
 
-Captured enclosing locals and method parameters, one or several in order, also nested in a conditional, an `if` branch or a binary operation, are carried into the satellite and observed at runtime with the original values.
-A body in a generic class or method may name their type variables: the satellite declares each one its members and supertype name, without its bounds, so each erases to `java.lang.Object` there and the body builds: with `E extends Number`, a `Supplier<E>` body keeps `get()Ljava/lang/Object;` and is called through the interface.
+Captured enclosing locals and parameters, one or several in order, also nested in a conditional, `if` branch or binary operation, reach the satellite with their original values.
+The satellite's `Signature` keeps the supertype's type arguments, nested ones, wildcards and arrays included, within BYTECODE-GENERICS-1.
+A body in a generic class or method may name their type variables: the satellite declares each one its members or supertype arguments name, without bounds, so each erases to `java.lang.Object` there.
+With a raw or non-generic supertype and no such variable, the satellite has no `Signature`.
+A variable of a declaration around the outer class is written as is, not declared: reflection resolves it through the enclosing declarations of the satellite, a member class.
+Type arguments change no descriptor or erased supertype and add no bridge (BYTECODE-BRIDGES-12): with `E extends Number`, a `Supplier<E>` body keeps `get()Ljava/lang/Object;` and is called through the interface.
 
 ### ENGINE-DESUGAR-6 — Captures are carried in final fields and a synthetic constructor
 - **kind:** info

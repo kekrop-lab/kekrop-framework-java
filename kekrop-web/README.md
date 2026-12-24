@@ -17,7 +17,7 @@ The feature is made of three modules. You add one of them:
 
 ```xml
 <properties>
-  <kekrop.version>0.45.0</kekrop.version>
+  <kekrop.version>0.46.0</kekrop.version>
   <maven.compiler.release>25</maven.compiler.release>
 </properties>
 
@@ -442,10 +442,10 @@ group interface.
 |---|---|---|---|
 | `@Route` | Path prefix of every route in the class. Optional. | class | `@Route("/items")` |
 | `@Get` `@Post` `@Put` `@Patch` `@Delete` `@Options` `@Head` | Makes the method a route for that verb, with an optional path (`{name}` is a whole segment). Repeatable: one method may serve several paths or verbs. `HEAD` and `OPTIONS` are served for you when you do not write them. | method | `@Get("/{id}")` |
-| `@Status` | Status code of the success answer. Default `200`, and `204` for a `void` method. | method | `@Status(201)` |
+| `@Status` | Status code of the success answer. Default `200`; always `204` for a `void` method and for an [`Outcome<Void, R>`](REFERENCE.md#responses-status-codes-and-errors) route. | method | `@Status(201)` |
 | `@Body` | Binds the request body (JSON, or `multipart/form-data` when the type holds an `UploadedFile`). | parameter | `@Body ItemRequest body` |
 | `@MaxBodySize` | Size limit in bytes of the request body for this one route, instead of `web.max-body-size-bytes`. Not for multipart routes. | method | `@MaxBodySize(65536)` |
-| `@ConditionalGet` | Lets a `@Get` or `@Head` route that returns `Response<T>` answer `304 Not Modified` with `Response.notModified(tag)`. | method | `@ConditionalGet` |
+| `@ConditionalGet` | Lets a `@Get` or `@Head` route that returns `Response<T>`, or `Outcome<T, R>` with a body type (not `Outcome<Void, R>`), answer `304 Not Modified` with `Response.notModified(tag)`. | method | `@ConditionalGet` |
 | `@Idempotent` | Runs the route once per `Idempotency-Key`; a repeat gets the stored answer. Needs [`kekrop-web-idempotency`](../kekrop-web-idempotency/README.md) and PostgreSQL 18. | method | `@Idempotent(keep = "PT1H")` |
 
 ### Request values (groups)
@@ -546,4 +546,4 @@ The full list (threads, timeouts, access log, cookie and CORS options) is in
   downloads, interceptors, WebSockets, generated documents, starting the server, all settings, metrics.
 * [`kekrop-web-idempotency`](../kekrop-web-idempotency/README.md): safe retries.
 * [`kekrop-monitor`](../kekrop-monitor/README.md): health and metrics endpoints.
-* The Javadoc of the annotations in `org.kekrop.web` is the contract of each member.
+* The [Javadoc](https://javadoc.io/doc/org.kekrop.framework/kekrop-web) of the annotations in `org.kekrop.web` is the contract of each member.

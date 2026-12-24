@@ -14,7 +14,7 @@
 // fails (exit 1, one `file:line` per offence) when a line contains
 //
 //   * `agent-core` (case-insensitive): the published parent chain or any text of it, e.g. a
-//     <parent> naming com.kekrop-lab.agent-core:agent-core-parent, or a description/url inherited
+//     <parent> naming org.kekrop.agent-core:agent-core-parent, or a description/url inherited
 //     from it;
 //   * `localhost` (case-insensitive): the private GitLab instance (a deploy URL, a distributionManagement
 //     block, a scm/url pointing at it).

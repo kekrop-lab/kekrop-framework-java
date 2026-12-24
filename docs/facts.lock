@@ -1252,7 +1252,7 @@
     "BYTECODE-OPACITY-10": {
       "depends": {
         "BYTECODE-OPACITY-4": "60aec94bfa2e5073",
-        "FRAMEWORK-OPACITY-6": "22cc789b927cd8de"
+        "FRAMEWORK-OPACITY-6": "09cdf522a2d3126a"
       },
       "fingerprint": "9f3079149d6af9ae",
       "kind": "info"
@@ -5658,10 +5658,9 @@
     "DATABASE-ENTITY-3": {
       "depends": {
         "DATABASE-ENTITY-2": "8c88c577c3bf773d",
-        "ENGINE-DESUGAR-12": "7e1889b80e0ba0ae",
-        "ENGINE-RELOCATION-4": "bf692b5cd2da4278"
+        "ENGINE-RELOCATION-4": "be9f41149bbf163d"
       },
-      "fingerprint": "8f232e413b31f27d",
+      "fingerprint": "bf5f966d72cf7d67",
       "kind": "info"
     },
     "DATABASE-ENTITY-4": {
@@ -10755,15 +10754,17 @@
     },
     "ENGINE-DESUGAR-5": {
       "depends": {
+        "BYTECODE-BRIDGES-12": "50f085aaeaf31666",
+        "BYTECODE-GENERICS-1": "ae2456213bc0712f",
         "BYTECODE-GENERICS-13": "29a7f015832598ab",
         "ENGINE-DESUGAR-1": "4f81a8f9d17e2411"
       },
-      "fingerprint": "63370638f2c5e532",
+      "fingerprint": "ef2710226726b8c9",
       "kind": "req"
     },
     "ENGINE-DESUGAR-6": {
       "depends": {
-        "ENGINE-DESUGAR-5": "63370638f2c5e532"
+        "ENGINE-DESUGAR-5": "ef2710226726b8c9"
       },
       "fingerprint": "fe11a9388cbf9d73",
       "kind": "info"
@@ -11452,23 +11453,23 @@
     "ENGINE-RELOCATION-3": {
       "depends": {
         "ENGINE-RELOCATION-1": "4957c78e3360d9d2",
-        "FRAMEWORK-OPACITY-6": "22cc789b927cd8de"
+        "FRAMEWORK-OPACITY-6": "09cdf522a2d3126a"
       },
       "fingerprint": "3d4b90a751daff16",
       "kind": "req"
     },
     "ENGINE-RELOCATION-4": {
       "depends": {
-        "ENGINE-RELOCATION-8": "aa81f4b35a8d4afe",
-        "FRAMEWORK-OPACITY-6": "22cc789b927cd8de"
+        "ENGINE-RELOCATION-8": "6143b5f13f4f3bbb",
+        "FRAMEWORK-OPACITY-6": "09cdf522a2d3126a"
       },
-      "fingerprint": "bf692b5cd2da4278",
+      "fingerprint": "be9f41149bbf163d",
       "kind": "req"
     },
     "ENGINE-RELOCATION-5": {
       "depends": {
         "ENGINE-RELOCATION-1": "4957c78e3360d9d2",
-        "FRAMEWORK-OPACITY-6": "22cc789b927cd8de"
+        "FRAMEWORK-OPACITY-6": "09cdf522a2d3126a"
       },
       "fingerprint": "bc80c87283866fcf",
       "kind": "req"
@@ -11477,7 +11478,7 @@
       "depends": {
         "ENGINE-RELOCATION-1": "4957c78e3360d9d2"
       },
-      "fingerprint": "aa81f4b35a8d4afe",
+      "fingerprint": "6143b5f13f4f3bbb",
       "kind": "info"
     },
     "ENGINE-RELOCATION-9": {
@@ -12590,7 +12591,7 @@
       "depends": {
         "FRAMEWORK-OPACITY-5": "c44e3e0d1347424f"
       },
-      "fingerprint": "22cc789b927cd8de",
+      "fingerprint": "09cdf522a2d3126a",
       "kind": "req"
     },
     "FRAMEWORK-OPACITY-7": {
@@ -12848,23 +12849,22 @@
     },
     "INFRA-BUILD-1": {
       "depends": {
-        "INFRA-BUILD-10": "01614090fb62837a",
+        "INFRA-BUILD-10": "f97cde7b7a7c9368",
         "INFRA-REGISTRY-8": "e324d4fef46c360c"
       },
-      "fingerprint": "f16718bc3d108340",
+      "fingerprint": "264b1d111960e670",
       "kind": "info"
     },
     "INFRA-BUILD-10": {
       "depends": {
-        "INFRA-BUILD-1": "f16718bc3d108340",
-        "INFRA-REGISTRY-6": "35b0306ed3a4970f"
+        "INFRA-BUILD-1": "264b1d111960e670"
       },
-      "fingerprint": "01614090fb62837a",
+      "fingerprint": "f97cde7b7a7c9368",
       "kind": "info"
     },
     "INFRA-BUILD-11": {
       "depends": {
-        "INFRA-BUILD-10": "01614090fb62837a",
+        "INFRA-BUILD-10": "f97cde7b7a7c9368",
         "INFRA-PUBLICATION-13": "5793f8d274087ddf",
         "INFRA-PUBLICATION-17": "5544fb9d18d9a294"
       },
@@ -12880,7 +12880,7 @@
     },
     "INFRA-BUILD-3": {
       "depends": {
-        "INFRA-BUILD-10": "01614090fb62837a"
+        "INFRA-BUILD-10": "f97cde7b7a7c9368"
       },
       "fingerprint": "45c2643f31e6e3a5",
       "kind": "info"
@@ -13227,7 +13227,7 @@
     "INFRA-GITLAB-5": {
       "depends": {
         "INFRA-GITLAB-1": "a0a84460bf5445c5",
-        "INFRA-REGISTRY-6": "35b0306ed3a4970f"
+        "INFRA-REGISTRY-6": "3731630f62dad005"
       },
       "fingerprint": "5b86b9720a705bbc",
       "kind": "info"
@@ -13286,7 +13286,7 @@
     },
     "INFRA-PUBLICATION-10": {
       "depends": {
-        "INFRA-BUILD-10": "01614090fb62837a",
+        "INFRA-BUILD-10": "f97cde7b7a7c9368",
         "INFRA-PUBLICATION-14": "f4f9b1b31ef41f39"
       },
       "fingerprint": "89d0affa1a91cec0",
@@ -13565,10 +13565,11 @@
     },
     "INFRA-PUBLICATION-40": {
       "depends": {
-        "INFRA-BUILD-10": "01614090fb62837a",
-        "INFRA-REGISTRY-9": "7e2be18fd8456ac8"
+        "INFRA-BUILD-1": "264b1d111960e670",
+        "INFRA-BUILD-4": "4ba586307fc998cb",
+        "INFRA-PUBLICATION-30": "d1625b8ef573421d"
       },
-      "fingerprint": "6461d31de45f4e99",
+      "fingerprint": "ccbf6b7b0665f314",
       "kind": "info"
     },
     "INFRA-PUBLICATION-41": {
@@ -13583,10 +13584,9 @@
     },
     "INFRA-PUBLICATION-42": {
       "depends": {
-        "INFRA-PUBLICATION-30": "d1625b8ef573421d",
-        "INFRA-PUBLICATION-40": "6461d31de45f4e99"
+        "INFRA-PUBLICATION-30": "d1625b8ef573421d"
       },
-      "fingerprint": "be8fd93b6e841505",
+      "fingerprint": "abeddc1b7c9357d7",
       "kind": "info"
     },
     "INFRA-PUBLICATION-43": {
@@ -13595,6 +13595,31 @@
         "INFRA-PUBLICATION-39": "20e4ee25f7f7e6f0"
       },
       "fingerprint": "f17e3f902b4c696c",
+      "kind": "info"
+    },
+    "INFRA-PUBLICATION-44": {
+      "depends": {
+        "INFRA-PUBLICATION-1": "047cf7737b25a007",
+        "INFRA-PUBLICATION-13": "5793f8d274087ddf",
+        "INFRA-PUBLICATION-16": "38e39e0c0198145b"
+      },
+      "fingerprint": "9ceb5b4232b5eb63",
+      "kind": "info"
+    },
+    "INFRA-PUBLICATION-45": {
+      "depends": {
+        "INFRA-PUBLICATION-15": "622ecba2aed173ed",
+        "INFRA-PUBLICATION-44": "9ceb5b4232b5eb63"
+      },
+      "fingerprint": "4dd4951e240edb7a",
+      "kind": "info"
+    },
+    "INFRA-PUBLICATION-46": {
+      "depends": {
+        "INFRA-PUBLICATION-20": "9e78af765dcdd5f3",
+        "INFRA-PUBLICATION-44": "9ceb5b4232b5eb63"
+      },
+      "fingerprint": "64bf1d3cc8e85606",
       "kind": "info"
     },
     "INFRA-PUBLICATION-5": {
@@ -13865,7 +13890,7 @@
       "depends": {
         "FRAMEWORK-MODULES-7": "17f5e6f728226a5d",
         "FRAMEWORK-MODULES-8": "95376a2d233ed1b3",
-        "INFRA-BUILD-10": "01614090fb62837a",
+        "INFRA-BUILD-10": "f97cde7b7a7c9368",
         "INFRA-BUILD-3": "45c2643f31e6e3a5",
         "INFRA-DEPCHECK-2": "a7c446766431c46b",
         "INFRA-DEPCHECK-3": "129d0074e4da051c",
@@ -13905,19 +13930,19 @@
     },
     "INFRA-REGISTRY-6": {
       "assets": {
-        "docs/infra/assets/consumer-settings.xml": "4bf62e146757398b"
+        "docs/infra/assets/consumer-settings.xml": "c236f96c7d6b7d9f"
       },
       "depends": {
         "INFRA-GITLAB-5": "5b86b9720a705bbc",
         "INFRA-REGISTRY-5": "aafe91b4e7bc41e2",
-        "INFRA-REGISTRY-9": "7e2be18fd8456ac8"
+        "INFRA-REGISTRY-9": "d8871f7267ce2f2c"
       },
       "fingerprint": "7e0ca27a988f9810",
       "kind": "info"
     },
     "INFRA-REGISTRY-8": {
       "depends": {
-        "INFRA-BUILD-1": "f16718bc3d108340",
+        "INFRA-BUILD-1": "264b1d111960e670",
         "INFRA-GITLAB-5": "5b86b9720a705bbc",
         "INFRA-PUBLICATION-5": "d045aa539cfac080",
         "INFRA-REGISTRY-1": "1f213f817a593d20"
@@ -13927,11 +13952,12 @@
     },
     "INFRA-REGISTRY-9": {
       "depends": {
-        "INFRA-BUILD-10": "01614090fb62837a",
+        "INFRA-BUILD-1": "264b1d111960e670",
+        "INFRA-BUILD-10": "f97cde7b7a7c9368",
         "INFRA-REGISTRY-5": "aafe91b4e7bc41e2",
-        "INFRA-REGISTRY-6": "35b0306ed3a4970f"
+        "INFRA-REGISTRY-6": "3731630f62dad005"
       },
-      "fingerprint": "7e2be18fd8456ac8",
+      "fingerprint": "d8871f7267ce2f2c",
       "kind": "info"
     },
     "INFRA-SUPPRESS-1": {
@@ -22753,7 +22779,7 @@
       "depends": {
         "WEB-E2E-SAMPLE-13": "c65a8882f073400d",
         "WEB-E2E-SAMPLE-30": "a98f987d45516444",
-        "WEB-HANDLER-OPENAPI-11": "8ce47df1f731fb5c"
+        "WEB-HANDLER-OPENAPI-11": "3f4836b7cd629bdc"
       },
       "fingerprint": "a94e44e3bcf0f069",
       "kind": "req"
@@ -23474,7 +23500,7 @@
         "WEB-HANDLER-BODYTYPES-3": "93ac9e077ac4f257",
         "WEB-HANDLER-BODYTYPES-7": "aa0838595ee564bb",
         "WEB-HANDLER-OUTCOME-1": "d904b69f536cd1fc",
-        "WEB-HANDLER-OUTCOME-3": "5598ef6b3e55a090",
+        "WEB-HANDLER-OUTCOME-3": "4fafb49488b36161",
         "WEB-HANDLER-OUTCOME-4": "a75e74f5a23559fc"
       },
       "fingerprint": "7827efdd2acadf3a",
@@ -23914,7 +23940,7 @@
         "ENGINE-RELOCATION-1": "4957c78e3360d9d2",
         "WEB-HANDLER-DISPATCHER-2": "c92d13d6b73a0e8c"
       },
-      "fingerprint": "55c99eea54369780",
+      "fingerprint": "0ae7c2621dde0483",
       "kind": "req"
     },
     "WEB-HANDLER-DISPATCHER-13": {
@@ -23938,7 +23964,7 @@
     "WEB-HANDLER-DISPATCHER-15": {
       "depends": {
         "WEB-HANDLER-DISPATCHER-6": "ba5f20375f050689",
-        "WEB-HANDLER-DISPATCHER-8": "f79029e084616deb",
+        "WEB-HANDLER-DISPATCHER-8": "475838498651be1a",
         "WEB-RESPONSE-16": "3e7779ee49a03c9a",
         "WEB-RESPONSE-17": "e4b2355c0e9503ce"
       },
@@ -23987,7 +24013,7 @@
       "depends": {
         "WEB-HANDLER-DISPATCHER-15": "d2aa10a795662a6a",
         "WEB-HANDLER-DISPATCHER-2": "c92d13d6b73a0e8c",
-        "WEB-HANDLER-OUTCOME-3": "5598ef6b3e55a090",
+        "WEB-HANDLER-OUTCOME-3": "4fafb49488b36161",
         "WEB-HANDLER-OUTCOME-5": "86ee8fa32d0e9e83"
       },
       "fingerprint": "ba5f20375f050689",
@@ -23998,9 +24024,10 @@
         "WEB-HANDLER-DISPATCHER-15": "d2aa10a795662a6a",
         "WEB-HANDLER-DISPATCHER-6": "ba5f20375f050689",
         "WEB-HANDLER-NULLABILITY-1": "9086b2275deeca86",
+        "WEB-HANDLER-OUTCOME-20": "c6bc4f4f5f993489",
         "WEB-HANDLER-OUTCOME-4": "a75e74f5a23559fc"
       },
-      "fingerprint": "f79029e084616deb",
+      "fingerprint": "475838498651be1a",
       "kind": "req"
     },
     "WEB-HANDLER-DISPATCHER-9": {
@@ -24884,7 +24911,7 @@
     },
     "WEB-HANDLER-NULLABILITY-1": {
       "depends": {
-        "WEB-HANDLER-ROUTETABLE-9": "9ada65eabb97797f"
+        "WEB-HANDLER-ROUTETABLE-9": "50428fa04127ff91"
       },
       "fingerprint": "9086b2275deeca86",
       "kind": "req"
@@ -24937,9 +24964,10 @@
       "depends": {
         "WEB-HANDLER-OPENAPI-1": "5e0bf1648b66a1a1",
         "WEB-HANDLER-OPENAPI-12": "441d6bb653f5c0ac",
-        "WEB-HANDLER-OPENAPI-24": "06ff8451ab835010"
+        "WEB-HANDLER-OPENAPI-24": "06ff8451ab835010",
+        "WEB-HANDLER-OPENAPI-34": "4a9bc70583912857"
       },
-      "fingerprint": "8ce47df1f731fb5c",
+      "fingerprint": "3f4836b7cd629bdc",
       "kind": "req"
     },
     "WEB-HANDLER-OPENAPI-12": {
@@ -24958,7 +24986,7 @@
     "WEB-HANDLER-OPENAPI-13": {
       "depends": {
         "WEB-DOC-16": "1dd4f10e2668eb50",
-        "WEB-HANDLER-OPENAPI-11": "8ce47df1f731fb5c",
+        "WEB-HANDLER-OPENAPI-11": "3f4836b7cd629bdc",
         "WEB-HANDLER-OPENAPI-15": "21ffc3d37945e800",
         "WEB-HANDLER-OUTCOME-5": "86ee8fa32d0e9e83"
       },
@@ -25026,7 +25054,7 @@
       "depends": {
         "WEB-HANDLER-IDEMPOTENT-6": "d88af2f69c509651",
         "WEB-HANDLER-IDEMPOTENT-7": "f9ad8bb9f83358a0",
-        "WEB-HANDLER-OPENAPI-11": "8ce47df1f731fb5c"
+        "WEB-HANDLER-OPENAPI-11": "3f4836b7cd629bdc"
       },
       "fingerprint": "426d32cd494d5d4d",
       "kind": "req"
@@ -25054,7 +25082,7 @@
     "WEB-HANDLER-OPENAPI-23": {
       "depends": {
         "WEB-DOC-9": "0dbdd29a52f9aeec",
-        "WEB-HANDLER-OPENAPI-11": "8ce47df1f731fb5c",
+        "WEB-HANDLER-OPENAPI-11": "3f4836b7cd629bdc",
         "WEB-HANDLER-OPENAPI-15": "21ffc3d37945e800",
         "WEB-RESPONSE-16": "3e7779ee49a03c9a"
       },
@@ -25065,10 +25093,10 @@
       "depends": {
         "WEB-BODY-7": "67734aefad929cd2",
         "WEB-HANDLER-MULTIPART-9": "ff0e1d5940f248d8",
-        "WEB-HANDLER-OPENAPI-11": "8ce47df1f731fb5c",
+        "WEB-HANDLER-OPENAPI-11": "3f4836b7cd629bdc",
         "WEB-HANDLER-OPENAPI-25": "5d1925138a73d10a",
         "WEB-HANDLER-OUTCOME-11": "439b3b7253cfccb8",
-        "WEB-HANDLER-OUTCOME-3": "5598ef6b3e55a090"
+        "WEB-HANDLER-OUTCOME-3": "4fafb49488b36161"
       },
       "fingerprint": "06ff8451ab835010",
       "kind": "req"
@@ -25149,10 +25177,21 @@
     },
     "WEB-HANDLER-OPENAPI-33": {
       "depends": {
-        "WEB-HANDLER-OPENAPI-11": "8ce47df1f731fb5c",
-        "WEB-HANDLER-OPENAPI-24": "06ff8451ab835010"
+        "WEB-HANDLER-OPENAPI-11": "3f4836b7cd629bdc",
+        "WEB-HANDLER-OPENAPI-24": "06ff8451ab835010",
+        "WEB-HANDLER-OPENAPI-34": "4a9bc70583912857"
       },
-      "fingerprint": "f3b8e1755b6ddd4e",
+      "fingerprint": "38f2da3c10d9f281",
+      "kind": "req"
+    },
+    "WEB-HANDLER-OPENAPI-34": {
+      "depends": {
+        "WEB-HANDLER-OPENAPI-11": "3f4836b7cd629bdc",
+        "WEB-HANDLER-OPENAPI-13": "32ab3faaac9d1447",
+        "WEB-HANDLER-OUTCOME-14": "fdc3a937e8607363",
+        "WEB-HANDLER-OUTCOME-20": "c6bc4f4f5f993489"
+      },
+      "fingerprint": "4a9bc70583912857",
       "kind": "req"
     },
     "WEB-HANDLER-OPENAPI-4": {
@@ -25209,7 +25248,7 @@
     },
     "WEB-HANDLER-OUTCOME-1": {
       "depends": {
-        "WEB-OUTCOME-1": "85fe863616b688fb",
+        "WEB-OUTCOME-1": "31204790b9080b3a",
         "WEB-REFUSAL-1": "063986d249a9a6bb",
         "WEB-REFUSAL-2": "13dbecb302220782"
       },
@@ -25315,16 +25354,30 @@
       "fingerprint": "da78b9d279483ec5",
       "kind": "req"
     },
+    "WEB-HANDLER-OUTCOME-20": {
+      "depends": {
+        "WEB-HANDLER-DISPATCHER-16": "7d6f5d8735d31373",
+        "WEB-HANDLER-DISPATCHER-8": "475838498651be1a",
+        "WEB-HANDLER-IDEMPOTENT-9": "139b36bd2b232d9a",
+        "WEB-HANDLER-OUTCOME-1": "d904b69f536cd1fc",
+        "WEB-HANDLER-OUTCOME-11": "439b3b7253cfccb8",
+        "WEB-HANDLER-OUTCOME-3": "4fafb49488b36161",
+        "WEB-OUTCOME-5": "7771b830fa52a3ee"
+      },
+      "fingerprint": "c6bc4f4f5f993489",
+      "kind": "req"
+    },
     "WEB-HANDLER-OUTCOME-3": {
       "depends": {
         "WEB-HANDLER-DISPATCHER-15": "d2aa10a795662a6a",
         "WEB-HANDLER-DISPATCHER-16": "7d6f5d8735d31373",
         "WEB-HANDLER-DISPATCHER-6": "ba5f20375f050689",
-        "WEB-HANDLER-DISPATCHER-8": "f79029e084616deb",
+        "WEB-HANDLER-DISPATCHER-8": "475838498651be1a",
         "WEB-HANDLER-OUTCOME-1": "d904b69f536cd1fc",
-        "WEB-OUTCOME-2": "8b210f285c669998"
+        "WEB-HANDLER-OUTCOME-20": "c6bc4f4f5f993489",
+        "WEB-OUTCOME-2": "8db170ad0b44de8b"
       },
-      "fingerprint": "5598ef6b3e55a090",
+      "fingerprint": "4fafb49488b36161",
       "kind": "req"
     },
     "WEB-HANDLER-OUTCOME-4": {
@@ -25333,7 +25386,7 @@
         "WEB-HANDLER-ERRORCODES-1": "ff7386c11af24097",
         "WEB-HANDLER-FAILURECODES-5": "01b98e1830094497",
         "WEB-HANDLER-OUTCOME-1": "d904b69f536cd1fc",
-        "WEB-OUTCOME-2": "8b210f285c669998",
+        "WEB-OUTCOME-2": "8db170ad0b44de8b",
         "WEB-OUTCOME-3": "c844a83bb3b27c90"
       },
       "fingerprint": "a75e74f5a23559fc",
@@ -25663,11 +25716,12 @@
     },
     "WEB-HANDLER-ROUTETABLE-18": {
       "depends": {
-        "WEB-HANDLER-OUTCOME-3": "5598ef6b3e55a090",
+        "WEB-HANDLER-OUTCOME-20": "c6bc4f4f5f993489",
+        "WEB-HANDLER-OUTCOME-3": "4fafb49488b36161",
         "WEB-HANDLER-ROUTETABLE-10": "406a1b90524343c4",
         "WEB-RESPONSE-16": "3e7779ee49a03c9a"
       },
-      "fingerprint": "0bba0992bc2d38ac",
+      "fingerprint": "9927e850b28c3b19",
       "kind": "req"
     },
     "WEB-HANDLER-ROUTETABLE-2": {
@@ -25716,9 +25770,10 @@
     },
     "WEB-HANDLER-ROUTETABLE-9": {
       "depends": {
-        "WEB-HANDLER-DISPATCHER-8": "f79029e084616deb"
+        "WEB-HANDLER-DISPATCHER-8": "475838498651be1a",
+        "WEB-HANDLER-OUTCOME-20": "c6bc4f4f5f993489"
       },
-      "fingerprint": "9ada65eabb97797f",
+      "fingerprint": "50428fa04127ff91",
       "kind": "req"
     },
     "WEB-HANDLER-SCHEMAS-1": {
@@ -26705,22 +26760,24 @@
     },
     "WEB-OUTCOME-1": {
       "depends": {
+        "WEB-OUTCOME-5": "7771b830fa52a3ee",
         "WEB-REFUSAL-1": "063986d249a9a6bb",
         "WEB-RESPONSE-4": "d44c31cf107c6548"
       },
-      "fingerprint": "85fe863616b688fb",
+      "fingerprint": "31204790b9080b3a",
       "kind": "req"
     },
     "WEB-OUTCOME-2": {
       "depends": {
-        "WEB-OUTCOME-1": "85fe863616b688fb"
+        "WEB-OUTCOME-1": "31204790b9080b3a",
+        "WEB-OUTCOME-5": "7771b830fa52a3ee"
       },
-      "fingerprint": "8b210f285c669998",
+      "fingerprint": "8db170ad0b44de8b",
       "kind": "req"
     },
     "WEB-OUTCOME-3": {
       "depends": {
-        "WEB-OUTCOME-1": "85fe863616b688fb",
+        "WEB-OUTCOME-1": "31204790b9080b3a",
         "WEB-REFUSAL-2": "13dbecb302220782",
         "WEB-RESPONSE-9": "b2a5e2afb9b9d900"
       },
@@ -26729,11 +26786,19 @@
     },
     "WEB-OUTCOME-4": {
       "depends": {
-        "WEB-OUTCOME-2": "8b210f285c669998",
+        "WEB-OUTCOME-2": "8db170ad0b44de8b",
         "WEB-RESPONSE-19": "11325f09274012a6"
       },
       "fingerprint": "b46c27e46ba60c7d",
       "kind": "info"
+    },
+    "WEB-OUTCOME-5": {
+      "depends": {
+        "WEB-OUTCOME-1": "31204790b9080b3a",
+        "WEB-RESPONSE-4": "d44c31cf107c6548"
+      },
+      "fingerprint": "7771b830fa52a3ee",
+      "kind": "req"
     },
     "WEB-PAGE-1": {
       "depends": {},
@@ -26808,12 +26873,13 @@
       "depends": {
         "WEB-DOC-9": "0dbdd29a52f9aeec",
         "WEB-ERROR-1": "d2b5a423ca60663d",
-        "WEB-OUTCOME-1": "85fe863616b688fb",
+        "WEB-HANDLER-OUTCOME-20": "c6bc4f4f5f993489",
+        "WEB-OUTCOME-1": "31204790b9080b3a",
         "WEB-REFUSAL-2": "13dbecb302220782",
         "WEB-RESPONSE-16": "3e7779ee49a03c9a",
         "WEB-RESPONSE-17": "e4b2355c0e9503ce"
       },
-      "fingerprint": "363f96fbc3e38d8e",
+      "fingerprint": "a0983329a28d5488",
       "kind": "info"
     },
     "WEB-RESPONSE-12": {
@@ -26906,7 +26972,7 @@
     },
     "WEB-RESPONSE-4": {
       "depends": {
-        "WEB-OUTCOME-1": "85fe863616b688fb",
+        "WEB-OUTCOME-1": "31204790b9080b3a",
         "WEB-RESPONSE-17": "e4b2355c0e9503ce"
       },
       "fingerprint": "d44c31cf107c6548",
@@ -29707,7 +29773,7 @@
       "ENGINE-SPI-5": "3b939175271500fa"
     },
     "kekrop-engine/src/test/java/org/kekrop/engine/EnclosingTypeVariablesTest.java": {
-      "ENGINE-DESUGAR-5": "63370638f2c5e532"
+      "ENGINE-DESUGAR-5": "ef2710226726b8c9"
     },
     "kekrop-engine/src/test/java/org/kekrop/engine/EngineClassHierarchyResolverTest.java": {
       "ENGINE-CLASSPATH-1": "64bac4f98caf5a34",
@@ -29756,21 +29822,21 @@
       "FRAMEWORK-ORDERING-12": "29e2bac35e9d4b50"
     },
     "kekrop-engine/src/test/java/org/kekrop/engine/KekropEngineAnonymousClassCaptureDesugarWriteBackTest.java": {
-      "ENGINE-DESUGAR-5": "63370638f2c5e532",
+      "ENGINE-DESUGAR-5": "ef2710226726b8c9",
       "ENGINE-DESUGAR-9": "e084d6005ef115a4"
     },
     "kekrop-engine/src/test/java/org/kekrop/engine/KekropEngineAnonymousClassCaptureVerifyTest.java": {
-      "ENGINE-DESUGAR-5": "63370638f2c5e532",
+      "ENGINE-DESUGAR-5": "ef2710226726b8c9",
       "ENGINE-DESUGAR-7": "eb453e9c02ab26d4"
     },
     "kekrop-engine/src/test/java/org/kekrop/engine/KekropEngineAnonymousClassDesugarWriteBackTest.java": {
       "ENGINE-DESUGAR-10": "6939958cf3925918",
       "ENGINE-DESUGAR-3": "e28c2a59625411c7",
-      "ENGINE-DESUGAR-5": "63370638f2c5e532"
+      "ENGINE-DESUGAR-5": "ef2710226726b8c9"
     },
     "kekrop-engine/src/test/java/org/kekrop/engine/KekropEngineBoundedSupertypeDesugarTest.java": {
       "BYTECODE-BRIDGES-12": "50f085aaeaf31666",
-      "ENGINE-DESUGAR-5": "63370638f2c5e532"
+      "ENGINE-DESUGAR-5": "ef2710226726b8c9"
     },
     "kekrop-engine/src/test/java/org/kekrop/engine/KekropEngineChainTest.java": {
       "ENGINE-CHAIN-4": "b06c6370d94c2af5",
@@ -29791,6 +29857,10 @@
     },
     "kekrop-engine/src/test/java/org/kekrop/engine/KekropEngineExternalCallWriteBackTest.java": {
       "ENGINE-EXTERNAL-19": "26108efb8078c3a8"
+    },
+    "kekrop-engine/src/test/java/org/kekrop/engine/KekropEngineGenericSupertypeDesugarTest.java": {
+      "BYTECODE-BRIDGES-12": "50f085aaeaf31666",
+      "ENGINE-DESUGAR-5": "ef2710226726b8c9"
     },
     "kekrop-engine/src/test/java/org/kekrop/engine/KekropEngineHandlerFailureTest.java": {
       "ENGINE-RUN-16": "bad0564cd47e02de"
@@ -29851,10 +29921,10 @@
       "BYTECODE-OPACITY-2": "ee9bd31f139cd973",
       "ENGINE-RELOCATION-2": "ea206f297c79e998",
       "ENGINE-RELOCATION-3": "3d4b90a751daff16",
-      "ENGINE-RELOCATION-4": "bf692b5cd2da4278",
+      "ENGINE-RELOCATION-4": "be9f41149bbf163d",
       "ENGINE-RELOCATION-5": "bc80c87283866fcf",
       "FRAMEWORK-OPACITY-5": "c44e3e0d1347424f",
-      "FRAMEWORK-OPACITY-6": "22cc789b927cd8de"
+      "FRAMEWORK-OPACITY-6": "09cdf522a2d3126a"
     },
     "kekrop-engine/src/test/java/org/kekrop/engine/KekropEngineRunScopedWorldTest.java": {
       "ENGINE-RUN-6": "51c885c4c358bb71",
@@ -29877,7 +29947,7 @@
       "FRAMEWORK-MATCHING-6": "8c76d5c30abd25e4"
     },
     "kekrop-engine/src/test/java/org/kekrop/engine/KekropEngineUnboundedWildcardDesugarTest.java": {
-      "ENGINE-DESUGAR-5": "63370638f2c5e532"
+      "ENGINE-DESUGAR-5": "ef2710226726b8c9"
     },
     "kekrop-engine/src/test/java/org/kekrop/engine/KekropEngineUncleanRerunAdversarialTest.java": {
       "ENGINE-MANIFEST-2": "01635dc2bfc10ad1",
@@ -30078,6 +30148,10 @@
       "LIFECYCLE-RUNNING-3": "7f1067f3fe7f84ce",
       "LIFECYCLE-RUNNING-4": "f4305e0281adb472",
       "LIFECYCLE-RUNNING-5": "9a60f0c0043cc25f"
+    },
+    "kekrop-logger-handler/src/test/java/org/kekrop/logger/handler/LoggableGenericArgumentsTest.java": {
+      "ENGINE-RELOCATION-4": "be9f41149bbf163d",
+      "FRAMEWORK-OPACITY-6": "09cdf522a2d3126a"
     },
     "kekrop-logger-handler/src/test/java/org/kekrop/logger/handler/LoggableHandlerTest.java": {
       "BYTECODE-RELOCATION-5": "5a0625fa2c25ef6d",
@@ -30398,7 +30472,7 @@
       "MAVEN-PLUGIN-UNPROCESSED-1": "ea4c53501fa2541d"
     },
     "kekrop-maven-plugin/src/it/nested-type-variable-refused/verify.groovy": {
-      "ENGINE-RELOCATION-4": "bf692b5cd2da4278"
+      "ENGINE-RELOCATION-4": "be9f41149bbf163d"
     },
     "kekrop-maven-plugin/src/it/nested-type-variable/verify.groovy": {
       "BYTECODE-GENERICS-13": "29a7f015832598ab",
@@ -31481,6 +31555,11 @@
       "WEB-IDEMPOTENCY-EXECUTE-2": "7fd07df7cfcc342b",
       "WEB-IDEMPOTENCY-EXECUTE-3": "4345625c6dbfd858"
     },
+    "kekrop-web-e2e/src/it/outcome-app/src/test/java/org/kekrop/it/outcome/OutcomeNoContentIT.java": {
+      "WEB-HANDLER-OPENAPI-34": "4a9bc70583912857",
+      "WEB-HANDLER-OUTCOME-20": "c6bc4f4f5f993489",
+      "WEB-OUTCOME-5": "7771b830fa52a3ee"
+    },
     "kekrop-web-e2e/src/it/outcome-app/src/test/java/org/kekrop/it/outcome/OutcomeOpenApiIT.java": {
       "WEB-HANDLER-OUTCOME-14": "fdc3a937e8607363",
       "WEB-HANDLER-OUTCOME-15": "04b9bc1b51b9cb2d",
@@ -31488,7 +31567,7 @@
     },
     "kekrop-web-e2e/src/it/outcome-app/src/test/java/org/kekrop/it/outcome/OutcomePlainRouteIT.java": {
       "WEB-HANDLER-OUTCOME-1": "d904b69f536cd1fc",
-      "WEB-HANDLER-OUTCOME-3": "5598ef6b3e55a090",
+      "WEB-HANDLER-OUTCOME-3": "4fafb49488b36161",
       "WEB-HANDLER-OUTCOME-4": "a75e74f5a23559fc",
       "WEB-HANDLER-OUTCOME-5": "86ee8fa32d0e9e83"
     },
@@ -31751,8 +31830,8 @@
     "kekrop-web-handler/src/test/java/org/kekrop/web/handler/route/ConditionalGetDispatcherGeneratorTest.java": {
       "WEB-HANDLER-DISPATCHER-15": "d2aa10a795662a6a",
       "WEB-HANDLER-DISPATCHER-16": "7d6f5d8735d31373",
-      "WEB-HANDLER-DISPATCHER-8": "f79029e084616deb",
-      "WEB-HANDLER-ROUTETABLE-18": "0bba0992bc2d38ac"
+      "WEB-HANDLER-DISPATCHER-8": "475838498651be1a",
+      "WEB-HANDLER-ROUTETABLE-18": "9927e850b28c3b19"
     },
     "kekrop-web-handler/src/test/java/org/kekrop/web/handler/route/DispatcherGeneratorTest.java": {
       "WEB-CORE-METRICS-5": "70935e8d9c28d076",
@@ -31784,7 +31863,7 @@
       "WEB-HANDLER-DISPATCHER-3": "6b1749dee6968399",
       "WEB-HANDLER-DISPATCHER-4": "73fd0305404def4f",
       "WEB-HANDLER-DISPATCHER-6": "ba5f20375f050689",
-      "WEB-HANDLER-DISPATCHER-8": "f79029e084616deb",
+      "WEB-HANDLER-DISPATCHER-8": "475838498651be1a",
       "WEB-HANDLER-DISPATCHER-9": "c87ecb3ea1b8575e",
       "WEB-HANDLER-ERRORCODES-1": "ff7386c11af24097",
       "WEB-HANDLER-ERRORCODES-3": "834ef590bd176ff2",
@@ -31831,14 +31910,14 @@
       "WEB-HANDLER-VALIDATION-8": "0293039421d404ed"
     },
     "kekrop-web-handler/src/test/java/org/kekrop/web/handler/route/DownloadOpenApiTest.java": {
-      "WEB-HANDLER-OPENAPI-11": "8ce47df1f731fb5c",
+      "WEB-HANDLER-OPENAPI-11": "3f4836b7cd629bdc",
       "WEB-HANDLER-OPENAPI-24": "06ff8451ab835010",
       "WEB-HANDLER-OPENAPI-25": "5d1925138a73d10a",
       "WEB-HANDLER-OPENAPI-26": "e659616d3d20f7c3",
-      "WEB-HANDLER-OUTCOME-3": "5598ef6b3e55a090"
+      "WEB-HANDLER-OUTCOME-3": "4fafb49488b36161"
     },
     "kekrop-web-handler/src/test/java/org/kekrop/web/handler/route/DownloadOtherRoutesUnchangedTest.java": {
-      "WEB-HANDLER-OPENAPI-33": "f3b8e1755b6ddd4e"
+      "WEB-HANDLER-OPENAPI-33": "38f2da3c10d9f281"
     },
     "kekrop-web-handler/src/test/java/org/kekrop/web/handler/route/DownloadTypeBuildRefusalTest.java": {
       "WEB-HANDLER-OPENAPI-24": "06ff8451ab835010",
@@ -31930,7 +32009,7 @@
       "WEB-HANDLER-VARIANTS-7": "afac4ae10da78abb"
     },
     "kekrop-web-handler/src/test/java/org/kekrop/web/handler/route/LoggableOnStaticControllerMethodTest.java": {
-      "WEB-HANDLER-DISPATCHER-12": "55c99eea54369780",
+      "WEB-HANDLER-DISPATCHER-12": "0ae7c2621dde0483",
       "WEB-HANDLER-ROUTETABLE-5": "04354dd9f55562e0"
     },
     "kekrop-web-handler/src/test/java/org/kekrop/web/handler/route/OpenApiErrorDescriptionTest.java": {
@@ -31966,7 +32045,7 @@
       "WEB-HANDLER-IDEMPOTENT-11": "024011e9d475b742",
       "WEB-HANDLER-IDEMPOTENT-16": "3be81377a5793408",
       "WEB-HANDLER-OPENAPI-1": "5e0bf1648b66a1a1",
-      "WEB-HANDLER-OPENAPI-11": "8ce47df1f731fb5c",
+      "WEB-HANDLER-OPENAPI-11": "3f4836b7cd629bdc",
       "WEB-HANDLER-OPENAPI-12": "441d6bb653f5c0ac",
       "WEB-HANDLER-OPENAPI-13": "32ab3faaac9d1447",
       "WEB-HANDLER-OPENAPI-14": "2c280dd0055a54a9",
@@ -32000,36 +32079,49 @@
       "WEB-HANDLER-OUTCOME-12": "3ef3f1786d5f43f6",
       "WEB-HANDLER-OUTCOME-13": "db7d0a8a6c4a472f",
       "WEB-HANDLER-OUTCOME-2": "da78b9d279483ec5",
+      "WEB-HANDLER-OUTCOME-20": "c6bc4f4f5f993489",
       "WEB-HANDLER-OUTCOME-4": "a75e74f5a23559fc",
       "WEB-HANDLER-OUTCOME-6": "f1db9c8d2ab29bcb",
       "WEB-HANDLER-OUTCOME-7": "b6e047a14af9f472",
       "WEB-HANDLER-OUTCOME-8": "b11021fd9cf3cf64",
-      "WEB-HANDLER-OUTCOME-9": "283faf71862bd871"
+      "WEB-HANDLER-OUTCOME-9": "283faf71862bd871",
+      "WEB-HANDLER-ROUTETABLE-18": "9927e850b28c3b19"
     },
     "kekrop-web-handler/src/test/java/org/kekrop/web/handler/route/OutcomeDispatcherGeneratorTest.java": {
       "WEB-HANDLER-DISPATCHER-15": "d2aa10a795662a6a",
       "WEB-HANDLER-DISPATCHER-6": "ba5f20375f050689",
       "WEB-HANDLER-FAILURECODES-11": "9780839d42b26c12",
       "WEB-HANDLER-OUTCOME-1": "d904b69f536cd1fc",
-      "WEB-HANDLER-OUTCOME-3": "5598ef6b3e55a090",
+      "WEB-HANDLER-OUTCOME-3": "4fafb49488b36161",
       "WEB-HANDLER-OUTCOME-4": "a75e74f5a23559fc",
       "WEB-HANDLER-OUTCOME-5": "86ee8fa32d0e9e83",
-      "WEB-HANDLER-ROUTETABLE-18": "0bba0992bc2d38ac"
+      "WEB-HANDLER-ROUTETABLE-18": "9927e850b28c3b19"
     },
     "kekrop-web-handler/src/test/java/org/kekrop/web/handler/route/OutcomeOpenApiTest.java": {
       "WEB-HANDLER-ERRORSCHEMA-1": "601e03b3ee1f5941",
       "WEB-HANDLER-ERRORSCHEMA-3": "bb8c87d524bad6fb",
       "WEB-HANDLER-ERRORSCHEMA-7": "5b700e9a33a6e069",
       "WEB-HANDLER-FAILURECODES-11": "9780839d42b26c12",
+      "WEB-HANDLER-OPENAPI-11": "3f4836b7cd629bdc",
       "WEB-HANDLER-OPENAPI-13": "32ab3faaac9d1447",
       "WEB-HANDLER-OPENAPI-16": "0a61a94bbeb8fffc",
+      "WEB-HANDLER-OPENAPI-34": "4a9bc70583912857",
       "WEB-HANDLER-OUTCOME-14": "fdc3a937e8607363",
       "WEB-HANDLER-OUTCOME-15": "04b9bc1b51b9cb2d",
       "WEB-HANDLER-OUTCOME-16": "d2f18ed8011a3847",
-      "WEB-HANDLER-OUTCOME-3": "5598ef6b3e55a090",
+      "WEB-HANDLER-OUTCOME-20": "c6bc4f4f5f993489",
+      "WEB-HANDLER-OUTCOME-3": "4fafb49488b36161",
       "WEB-HANDLER-OUTCOME-5": "86ee8fa32d0e9e83",
       "WEB-HANDLER-SCHEMAS-1": "34a99f5382118884",
       "WEB-HANDLER-SCHEMAS-5": "529585db38d2bf34"
+    },
+    "kekrop-web-handler/src/test/java/org/kekrop/web/handler/route/OutcomeVoidDispatcherGeneratorTest.java": {
+      "WEB-HANDLER-DISPATCHER-16": "7d6f5d8735d31373",
+      "WEB-HANDLER-DISPATCHER-8": "475838498651be1a",
+      "WEB-HANDLER-OUTCOME-20": "c6bc4f4f5f993489",
+      "WEB-HANDLER-OUTCOME-3": "4fafb49488b36161",
+      "WEB-HANDLER-OUTCOME-4": "a75e74f5a23559fc",
+      "WEB-OUTCOME-5": "7771b830fa52a3ee"
     },
     "kekrop-web-handler/src/test/java/org/kekrop/web/handler/route/PatchFieldBodyCheckTest.java": {
       "WEB-HANDLER-BODYVALIDATION-11": "230aa19a63f5b0dd",
@@ -32094,12 +32186,12 @@
       "WEB-HANDLER-ROUTETABLE-11": "3dbdea8e0d650964",
       "WEB-HANDLER-ROUTETABLE-12": "49a1e2b77bb5dc60",
       "WEB-HANDLER-ROUTETABLE-13": "33c37ab786a0accd",
-      "WEB-HANDLER-ROUTETABLE-18": "0bba0992bc2d38ac",
+      "WEB-HANDLER-ROUTETABLE-18": "9927e850b28c3b19",
       "WEB-HANDLER-ROUTETABLE-3": "e2772a94ee3735ba",
       "WEB-HANDLER-ROUTETABLE-5": "04354dd9f55562e0",
       "WEB-HANDLER-ROUTETABLE-6": "2aea7ca3b57c5a3e",
       "WEB-HANDLER-ROUTETABLE-7": "a7b064b509df6c24",
-      "WEB-HANDLER-ROUTETABLE-9": "9ada65eabb97797f"
+      "WEB-HANDLER-ROUTETABLE-9": "50428fa04127ff91"
     },
     "kekrop-web-handler/src/test/java/org/kekrop/web/handler/route/RunRoutesEngineIntegrationTest.java": {
       "WEB-HANDLER-ROUTETABLE-15": "1e10baf74d18fc31",
@@ -32414,9 +32506,10 @@
       "WEB-SOCKET-3": "27cea255db574b89"
     },
     "kekrop-web/src/test/java/org/kekrop/web/OutcomeContractTest.java": {
-      "WEB-OUTCOME-1": "85fe863616b688fb",
-      "WEB-OUTCOME-2": "8b210f285c669998",
+      "WEB-OUTCOME-1": "31204790b9080b3a",
+      "WEB-OUTCOME-2": "8db170ad0b44de8b",
       "WEB-OUTCOME-3": "c844a83bb3b27c90",
+      "WEB-OUTCOME-5": "7771b830fa52a3ee",
       "WEB-REFUSAL-1": "063986d249a9a6bb"
     },
     "kekrop-web/src/test/java/org/kekrop/web/PageQueryContractTest.java": {

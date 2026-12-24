@@ -32,8 +32,8 @@ import org.jetbrains.annotations.Nullable;
  * same reference.
  *
  * @param <T> the response body's own type; a controller method with no set body still names one via
- *            its own return type, e.g. {@code Response<Void>} together with {@link #of(Object)
- *            of(null)}
+ *            its own return type, e.g. {@code Response<Void>}, or {@code Outcome<Void, R>} for a route that
+ *            can also refuse, together with {@link #of(Object) of(null)}
  */
 public final class Response<T> {
 
@@ -92,9 +92,11 @@ public final class Response<T> {
     /**
      * Creates a response carrying the given body and no headers or cookies yet.
      *
-     * @param body the response body, or {@code null} for a method whose return type is itself
+     * @param body the response body; {@code null} for a method whose return type is itself
      *             {@code @Nullable} (mapped to {@code 404} on an actual {@code null} — see
-     *             {@link Status @Status})
+     *             {@link Status @Status}), or for the success of a route returning {@code Outcome<Void, R>},
+     *             which needs no {@code @Nullable} and answers {@code 204}
+     *             ({@code WEB-HANDLER-OUTCOME-20})
      * @param <T>  the response body's own type
      * @return the new response
      */

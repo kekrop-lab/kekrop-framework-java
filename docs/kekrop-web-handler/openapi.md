@@ -54,9 +54,9 @@ For each error status `OpenApiFragmentGenerator` lists on an operation, the resp
 
 ### WEB-HANDLER-OPENAPI-11 — An operation documents its operation id, tag, parameters, request body and success response from the route model
 - **kind:** req
-- **depends:** WEB-HANDLER-OPENAPI-1, WEB-HANDLER-OPENAPI-12, WEB-HANDLER-OPENAPI-24
+- **depends:** WEB-HANDLER-OPENAPI-1, WEB-HANDLER-OPENAPI-12, WEB-HANDLER-OPENAPI-24, WEB-HANDLER-OPENAPI-34
 
-Each operation has `operationId` `<controller qualified name>#<method>(<VERB> <path>)`, the controller's simple name as its tag and the `@Doc` summary when present. A parameter has `in` (`path`, `query`, `header` or `cookie`; the body, the client address and an interceptor value are no parameters), `required` (always true for a path parameter, otherwise true unless the member is nullable) and a `schema`; the build-time default of a member becomes the `default` of its schema, a repeated query member is an array of that schema, and a `List<T>` header member is a `header` parameter whose schema is an array of the element schema with `style: simple`. `requestBody.required` is true unless the body parameter is nullable. The success response is keyed by the success code and, unless the route is `void`, holds `application/json` content with the schema and an `example`, except for a route that returns a `DownloadFile`, whose success response is described by WEB-HANDLER-OPENAPI-24.
+Each operation has `operationId` `<controller qualified name>#<method>(<VERB> <path>)`, the controller's simple name as its tag and the `@Doc` summary when present. A parameter has `in` (`path`, `query`, `header` or `cookie`; the body, the client address and an interceptor value are no parameters), `required` (always true for a path parameter, otherwise true unless the member is nullable) and a `schema`; the build-time default of a member becomes the `default` of its schema, a repeated query member is an array of that schema, and a `List<T>` header member is a `header` parameter whose schema is an array of the element schema with `style: simple`. `requestBody.required` is true unless the body parameter is nullable. The success response is keyed by the success code and, unless the route is `void` or returns `Outcome<Void, R>` (WEB-HANDLER-OPENAPI-34), holds `application/json` content with the schema and an `example`, except for a `DownloadFile` route (WEB-HANDLER-OPENAPI-24).
 
 ### WEB-HANDLER-OPENAPI-12 — A Java type becomes a JSON Schema fragment by a fixed mapping and an example is assembled from the @Example values of a DTO
 - **kind:** req
@@ -186,6 +186,12 @@ The generator throws `RouteTableException` naming the class, the method and the 
 
 ### WEB-HANDLER-OPENAPI-33 — A route that does not return a DownloadFile gets the same fragment as before
 - **kind:** req
-- **depends:** WEB-HANDLER-OPENAPI-11, WEB-HANDLER-OPENAPI-24
+- **depends:** WEB-HANDLER-OPENAPI-11, WEB-HANDLER-OPENAPI-24, WEB-HANDLER-OPENAPI-34
 
-The fragment of a route whose success body is not a `DownloadFile` is byte for byte what the generator wrote before `@DownloadType` existed: a route returning a DTO, a `void` route, and an `Outcome` with another success body keep their `application/json` content, schema and example.
+The fragment of a route whose success body is not a `DownloadFile` is byte for byte what the generator wrote before `@DownloadType` existed: a route returning a DTO, a `void` route, and an `Outcome` with another success body type than `Void` (WEB-HANDLER-OPENAPI-34) keep their `application/json` content, schema and example.
+
+### WEB-HANDLER-OPENAPI-34 — The success response of an Outcome<Void, R> operation is a 204 with no content
+- **kind:** req
+- **depends:** WEB-HANDLER-OUTCOME-20, WEB-HANDLER-OUTCOME-14, WEB-HANDLER-OPENAPI-11, WEB-HANDLER-OPENAPI-13
+
+The operation of a route returning `Outcome<Void, R>` (WEB-HANDLER-OUTCOME-20) lists its success response under `204`, with no `content`, so with no schema and no example. The headers of the success response are listed on it as on any operation (WEB-HANDLER-OPENAPI-13). The refusals are listed as for any route returning `Outcome` (WEB-HANDLER-OUTCOME-14).

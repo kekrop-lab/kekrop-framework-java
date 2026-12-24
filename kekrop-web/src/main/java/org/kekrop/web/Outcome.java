@@ -5,9 +5,10 @@ import org.jetbrains.annotations.NotNull;
 
 /**
  * A route's returned value that is either a success {@link Response} or a {@link KekropRefusal}
- * ({@code WEB-OUTCOME-1}). Created only by {@link #ok(Response)} or {@link #refuse(KekropRefusal)}; immutable
- * once created and holding exactly one of the two. Defines no {@code equals}, {@code hashCode} or
- * {@code toString}, so two outcomes are equal only when they are the same instance.
+ * ({@code WEB-OUTCOME-1}). Created only by {@link #ok(Response)}, {@link #ok()} or
+ * {@link #refuse(KekropRefusal)}; immutable once created and holding exactly one of the two. Defines no
+ * {@code equals}, {@code hashCode} or {@code toString}, so two outcomes are equal only when they are the same
+ * instance.
  *
  * <p>Carries no status member ({@code WEB-OUTCOME-3}): the success status comes from {@link Status @Status},
  * the refusal status from {@link StatusCode @StatusCode} on the refusal's type, both at build time. The
@@ -28,8 +29,9 @@ public final class Outcome<T, R extends KekropRefusal> {
     }
 
     /**
-     * Creates the success outcome. The refusal type {@code R} is not constrained by the argument, so it is
-     * inferred from the declared return type of the route.
+     * Creates the success outcome carrying a response, with whatever body, headers and cookies it has; an
+     * {@code Outcome<Void, R>} that needs no header or cookie is made by {@link #ok()}. The refusal type
+     * {@code R} is not constrained by the argument, so it is inferred from the declared return type of the route.
      *
      * @param response the success response, never {@code null}
      * @param <T>      the body type
@@ -41,6 +43,18 @@ public final class Outcome<T, R extends KekropRefusal> {
             @NotNull Response<T> response) {
         Objects.requireNonNull(response, "response must not be null");
         return new Outcome<>(response, null);
+    }
+
+    /**
+     * Creates the success outcome without a body ({@code WEB-OUTCOME-5}), for a route declaring
+     * {@code Outcome<Void, R>}, which answers it with {@code 204}. A success that carries headers or cookies
+     * is made by {@link #ok(Response)} with a {@code Response<Void>}.
+     *
+     * @param <R> the refusal type
+     * @return a success outcome whose response has a {@code null} body, no header and no cookie
+     */
+    public static <R extends KekropRefusal> @NotNull Outcome<Void, R> ok() {
+        return new Outcome<>(Response.of(null), null);
     }
 
     /**
@@ -68,7 +82,8 @@ public final class Outcome<T, R extends KekropRefusal> {
     }
 
     /**
-     * The carried success response, the very instance given to {@link #ok(Response)}.
+     * The carried success response: the very instance given to {@link #ok(Response)}, or, for an outcome made
+     * by {@link #ok()}, one with a {@code null} body and no header or cookie.
      *
      * @return the response, never {@code null}
      * @throws IllegalStateException if this outcome is a refusal

@@ -27,11 +27,11 @@ The original body is moved verbatim into a helper method under a name the handle
 
 `Context.relocateBodyToHelper(method, helperName)` moves the opaque body of a declared plain method to a helper; the handler then adds the wrapper through the normal builder path, and the engine writes a class that runs. The relocation counts as a mutation of the class.
 
-### FRAMEWORK-OPACITY-6 — Relocation is refused with an EngineException on an existing helper name, a generic signature, or a non-plain class
+### FRAMEWORK-OPACITY-6 — Relocation is refused with an EngineException on an existing helper name, a method typed by a type variable, or a non-plain class
 - **kind:** req
 - **depends:** FRAMEWORK-OPACITY-5
 
-`relocateBodyToHelper` fails fast when a method with the helper name and the same descriptor already exists (it never overwrites or shadows), when the method's parameter or return type is a type variable (the descriptor key is built from erased, non-generic types only), and when the class being handled is an enum, interface or record (the write side copies a verbatim opaque body only for a plain class, so relocating elsewhere would silently drop the body).
+`relocateBodyToHelper` fails fast when a method with the helper name and the same descriptor already exists (it never overwrites or shadows), when a parameter type or the return type is itself a type variable or an array of one (a type variable only inside type arguments, as in `List<T>`, is accepted), and when the class being handled is an enum, interface or record (the write side copies a verbatim opaque body only for a plain class, so relocating elsewhere would silently drop the body).
 
 ### FRAMEWORK-OPACITY-7 — Body-wrapping is unsupported on constructors and static initializers
 - **kind:** info

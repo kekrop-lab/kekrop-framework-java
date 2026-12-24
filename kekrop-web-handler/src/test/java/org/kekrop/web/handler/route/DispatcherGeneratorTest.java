@@ -8520,6 +8520,17 @@ class DispatcherGeneratorTest {
         @NotNull
         CapturedResponse invokeRegistrar(@NotNull String registrarQName, @NotNull Object request)
                 throws Exception {
+            CapturedResponse captured = new CapturedResponse();
+            invokeRegistrar(registrarQName, request, captured);
+            return captured;
+        }
+
+        /** As above, into {@code captured}, which stays readable when the handler throws. */
+        void invokeRegistrar(
+                @NotNull String registrarQName,
+                @NotNull Object request,
+                @NotNull CapturedResponse captured)
+                throws Exception {
             Class<?> requestClass =
                     Class.forName("org.kekrop.web.core.server.KekropWebRequest", true, loader);
             Class<?> responseClass =
@@ -8549,12 +8560,10 @@ class DispatcherGeneratorTest {
             assertThat(handledClass.isInstance(match)).as("route must match").isTrue();
             Object handler = handledClass.getMethod("handler").invoke(match);
 
-            CapturedResponse captured = new CapturedResponse();
             Object response = buildResponse(captured);
             handlerIface
                     .getMethod("handle", requestClass, responseClass)
                     .invoke(handler, request, response);
-            return captured;
         }
 
         /**

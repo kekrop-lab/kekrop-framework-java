@@ -4,14 +4,13 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <!-- Build configuration shared with every kekrop-lab Java project (compiler gate, surefire, flatten,
-         Spotless format gate, dependency-check management). The version is the vendored agent-core tag
-         (.claude/stack/java/maven-parent.md); raise it together with every re-vendor. Resolved from the
-         project registry through the settings of .ci/settings.xml (INFRA-REGISTRY-6), never a sibling checkout. -->
+    <!-- Build configuration shared with other Java projects of the same author (compiler gate, surefire,
+         flatten, Spotless format gate, dependency-check management). The parent is on Maven Central and has
+         its own version: raise it when a newer parent release is needed, after comparing the effective POM. -->
     <parent>
-        <groupId>com.kekrop-lab.agent-core</groupId>
+        <groupId>org.kekrop.agent-core</groupId>
         <artifactId>agent-core-parent</artifactId>
-        <version>2.39.2</version>
+        <version>1.0.0</version>
         <relativePath/>
     </parent>
 
@@ -334,7 +333,7 @@
              intra-reactor dependency resolves it through ${project.version}. The published poms
              carry a LITERAL version because flatten-maven-plugin (inherited from agent-core-parent) rewrites ${revision}
              away at install/deploy time. Bump this one line to cut a new version. -->
-        <revision>0.45.0</revision>
+        <revision>0.46.0</revision>
         <!-- OWASP dependency-check-maven version (INFRA-DEPCHECK-1). Differs from the parent's default
              (12.2.2) on purpose: 13.x requires an NVD API key and this project has one. Bumped
              deliberately, never left floating. -->
@@ -356,8 +355,9 @@
              KekropMetrics's own API, so this property exists purely to keep micrometer-core and
              micrometer-registry-prometheus locked to one version. -->
         <micrometer.version>1.13.6</micrometer.version>
-        <!-- The framework's GitLab Maven Package Registry endpoint (this project's own registry — the
-             group-level read endpoint is wired separately, INFRA-REGISTRY-6). Defaults to the host-mapped
+        <!-- The framework's GitLab Maven Package Registry endpoint (this project's own registry, the publish
+             target; nothing in this repository wires the group-level read endpoint: a consumer inside the instance does,
+             see docs/infra/assets/consumer-settings.xml and INFRA-REGISTRY-6). Defaults to the host-mapped
              localhost form for a developer machine; a CI container overrides it with the in-network
              'http://gitlab:8929/...' form via -Dkekrop.deploy.repository.url=... (INFRA-REGISTRY-8). Releases
              only: see the <distributionManagement> block below — there is deliberately no
@@ -421,7 +421,7 @@
             <!-- Self-contained published POMs. agent-core-parent already activates flatten-maven-plugin with
                  flattenMode resolveCiFriendliesOnly, which only replaces ${revision}: the published POM of
                  every module would still name agent-core-parent as its (root: direct) parent and would
-                 carry the private deploy URL, so a consumer outside this GitLab could not resolve it. This
+                 carry the private deploy URL, so it would not be self-contained. This
                  block changes only the mode: 'ossrh' writes the effective model into the published POM
                  (parent chain inlined, dependency versions/scopes/optional/exclusions resolved, and the
                  name/description/url/licenses/developers/scm metadata kept) and drops what a consumer must
@@ -600,6 +600,23 @@
                             <executable>${java.home}/bin/java</executable>
                             <arguments>
                                 <argument>${project.basedir}/build-support/CentralPortal.java</argument>
+                                <argument>--self-test</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <!-- javadoc.io loader self-test (Task #1090): proves build-support/JavadocIo.java (the module list, the
+                         wait for Maven Central, the sync and upload forms and their failure paths) against a throwaway local
+                         HTTP server on every build. The program talks to javadoc.io only in the job javadoc-io. -->
+                    <execution>
+                        <id>javadoc-io-self-test</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>${java.home}/bin/java</executable>
+                            <arguments>
+                                <argument>${project.basedir}/build-support/JavadocIo.java</argument>
                                 <argument>--self-test</argument>
                             </arguments>
                         </configuration>

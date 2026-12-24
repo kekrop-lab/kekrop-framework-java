@@ -78,7 +78,7 @@ for Java 8 unless told otherwise):
   <properties>
     <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <kekrop.version>0.45.0</kekrop.version>
+    <kekrop.version>0.46.0</kekrop.version>
   </properties>
 
   <dependencies>
@@ -236,6 +236,25 @@ Add the plugin once (above), then one dependency per feature, always with `${kek
 Each README shows the dependency, the shortest working example, every annotation, the settings and what the module
 does not do. The Javadoc of the annotations is the contract of each member.
 
+Javadoc online:
+[web](https://javadoc.io/doc/org.kekrop.framework/kekrop-web) ·
+[web idempotency](https://javadoc.io/doc/org.kekrop.framework/kekrop-web-idempotency) ·
+[database](https://javadoc.io/doc/org.kekrop.framework/kekrop-database) ·
+[PostgreSQL](https://javadoc.io/doc/org.kekrop.framework/kekrop-database-postgres) ·
+[mail](https://javadoc.io/doc/org.kekrop.framework/kekrop-mail) ·
+[scheduler](https://javadoc.io/doc/org.kekrop.framework/kekrop-scheduler) ·
+[reference](https://javadoc.io/doc/org.kekrop.framework/kekrop-reference) ·
+[enum codes](https://javadoc.io/doc/org.kekrop.framework/kekrop-enum-code) ·
+[logger](https://javadoc.io/doc/org.kekrop.framework/kekrop-logger) ·
+[monitor](https://javadoc.io/doc/org.kekrop.framework/kekrop-monitor) ·
+[metrics](https://javadoc.io/doc/org.kekrop.framework/kekrop-metrics) ·
+[paging](https://javadoc.io/doc/org.kekrop.framework/kekrop-paging) ·
+[lifecycle](https://javadoc.io/doc/org.kekrop.framework/kekrop-lifecycle) ·
+[database testkit](https://javadoc.io/doc/org.kekrop.framework/kekrop-database-testkit) ·
+[mail testkit](https://javadoc.io/doc/org.kekrop.framework/kekrop-mail-testkit) ·
+[annotation API](https://javadoc.io/doc/org.kekrop.framework/kekrop-api) ·
+[engine](https://javadoc.io/doc/org.kekrop.framework/kekrop-engine)
+
 ## Your own annotation and handler
 
 A feature is an annotation plus a build-time handler that says what to do with whatever the annotation marks. This one
@@ -330,10 +349,11 @@ Apache License 2.0, see [LICENSE](LICENSE).
 
 ## For contributors
 
-* **Build from source:** the tree on GitHub is for reading. Building it needs a parent POM that is not public yet, so
-  `mvn clean install` fails outside the project's own infrastructure; use the artifacts from Maven Central. (Where the
-  parent is available: Java 25 and Maven 3.9; the command builds and tests every module and installs it into `~/.m2`
-  under the `<revision>` of the root `pom.xml`.)
+* **Build from source:** you need Java 25, Maven 3.9 and access to Maven Central. `mvn clean install -DskipTests`
+  builds the modules and installs them into `~/.m2` under the `<revision>` of the root `pom.xml`. `mvn clean install`
+  also runs the tests; the database tests then need either a running Docker daemon (they pull
+  `postgres:18.4-alpine`) or your own PostgreSQL 18 given through `KEKROP_IT_JDBC_URL`, `KEKROP_IT_DB_USER` and
+  `KEKROP_IT_DB_PASSWORD`.
 * **The core** is `model <- bytecode <- engine <- maven-plugin`: [model](kekrop-model/README.md),
   [bytecode](kekrop-bytecode/README.md) (the JDK Class-File API), [engine](kekrop-engine/README.md) (runs the
   handlers in order) and the Maven plugin around it.

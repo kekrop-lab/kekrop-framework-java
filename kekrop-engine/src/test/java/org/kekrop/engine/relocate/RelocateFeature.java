@@ -8,7 +8,7 @@ import java.lang.annotation.Target;
 /**
  * The trigger annotation for the <b>relocate-body-to-helper</b> tests, shared by the
  * three scenario handlers ({@link RelocateBodyToHelperHandler}, {@link RelocateCollisionHandler},
- * {@link RelocateGenericHandler}). Each test stages exactly one carrying fixture and registers exactly
+ * {@link RelocateSoleMethodHandler}). Each test stages exactly one carrying fixture and registers exactly
  * one handler, so the shared annotation never cross-fires.
  * <p>
  * Retention is {@code RUNTIME} so it is unambiguously present in the compiled bytecode; the engine

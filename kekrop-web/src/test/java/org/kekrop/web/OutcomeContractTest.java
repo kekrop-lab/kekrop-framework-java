@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 // Pins WEB-OUTCOME-1
 // Pins WEB-OUTCOME-2
 // Pins WEB-OUTCOME-3
+// Pins WEB-OUTCOME-5
 @DisplayName("Outcome and KekropRefusal contract")
 class OutcomeContractTest {
 
@@ -90,6 +91,26 @@ class OutcomeContractTest {
 
         assertThat(outcome.refused()).isTrue();
         assertThat(outcome.refusal()).isSameAs(refusal);
+    }
+
+    @Test
+    @DisplayName("ok() reports a success whose Response has a null body, no header and no cookie")
+    void okWithoutArgumentsCarriesAnEmptyResponse() {
+        Outcome<Void, InsufficientFunds> outcome = Outcome.ok();
+
+        assertThat(outcome.refused()).isFalse();
+        assertThat(outcome.response().body()).isNull();
+        assertThat(outcome.response().headers()).isEmpty();
+        assertThat(outcome.response().cookies()).isEmpty();
+        assertThat(outcome.response().notModified()).isFalse();
+    }
+
+    @Test
+    @DisplayName("refusal() on the success of ok() throws IllegalStateException")
+    void refusalOnBodilessSuccessThrows() {
+        Outcome<Void, InsufficientFunds> outcome = Outcome.ok();
+
+        assertThatThrownBy(outcome::refusal).isInstanceOf(IllegalStateException.class);
     }
 
     @Test

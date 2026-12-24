@@ -65,6 +65,14 @@
             <version>3.27.7</version>
             <scope>test</scope>
         </dependency>
+        <!-- The shared bytecode verifier helper (BytecodeAssertions), from the kekrop-bytecode test-jar. -->
+        <dependency>
+            <groupId>org.kekrop.framework</groupId>
+            <artifactId>kekrop-bytecode</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>

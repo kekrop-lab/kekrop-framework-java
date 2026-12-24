@@ -674,8 +674,8 @@ final class OpenApiFragmentGenerator {
      * @param method          the route method, read for {@code @ConditionalGet} and its parameters
      * @param parameters      the route's resolved parameters, never {@code null}; decide which framework
      *                        failure codes the document may claim
-     * @param returnInfo      the resolved return of the route, never {@code null}; a non-void, non-download
-     *                        return becomes the {@code application/json} success schema
+     * @param returnInfo      the resolved return of the route, never {@code null}; a success with a body that is
+     *                        no download becomes the {@code application/json} success schema
      * @param successCode     the status of the success entry
      * @param failureCodes    the failure statuses to document, never {@code null}
      * @param problemStatuses the statuses the framework or a thrown type can answer with a {@code ProblemDetails}
@@ -732,14 +732,14 @@ final class OpenApiFragmentGenerator {
                 content.put(mediaType, entry);
             }
             successResponse.put("content", content);
-        } else if (!returnInfo.isVoid()) {
+        } else if (!returnInfo.bodilessSuccess()) {
             // returnInfo.type(), never returnInfo.typeName(): the latter is already erased,
             // but the schema half needs the FULL generic type node — e.g. KekropPage's own
             // UserResponse argument — to resolve a parameterized return into its own named schema.
             KekropType returnType =
                     Objects.requireNonNull(
                             returnInfo.type(),
-                            "a non-void ReturnInfo always carries its own resolved type node");
+                            "a ReturnInfo with a success body always carries its own type node");
             Map<String, Object> mediaType = new LinkedHashMap<>();
             mediaType.put(
                     "schema", typeSchema(returnType, resolver, schemas, schemaOwners, Map.of()));

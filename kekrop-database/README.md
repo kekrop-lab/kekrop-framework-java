@@ -21,7 +21,7 @@ The feature is made of four modules. You add one of them:
 
 ```xml
 <properties>
-  <kekrop.version>0.45.0</kekrop.version>
+  <kekrop.version>0.46.0</kekrop.version>
   <maven.compiler.release>25</maven.compiler.release>
 </properties>
 
@@ -256,4 +256,4 @@ If your application already has a connection pool, pass your `DataSource` with
   lifecycle hooks, optimistic locking, transactions, the raw lane, readiness and metrics.
 * [Schema changes](SCHEMA-CHANGES.md): `strict` and `auto`, the change log, releases.
 * [`kekrop-database-testkit`](../kekrop-database-testkit/README.md): a clean database for your tests.
-* The Javadoc of the annotations in `org.kekrop.database` is the contract of each member.
+* The [Javadoc](https://javadoc.io/doc/org.kekrop.framework/kekrop-database) of the annotations in `org.kekrop.database` is the contract of each member.

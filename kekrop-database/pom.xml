@@ -77,84 +77,6 @@
                     <propertiesEncoding>UTF-8</propertiesEncoding>
                 </configuration>
             </plugin>
-            <!-- Agent-layer packaging (.claude/stack/java/agent-layer.md "Enabling packaging"): three plugin executions, ready-to-paste per that vendored recipe. Paths below
-                 are exactly as vendored, referenced by path, never copied — the next bootstrap.sh re-vendor
-                 updates the check/descriptor with no hand edit here. No agent-core <parent>/registry
-                 dependency is introduced anywhere below. -->
-            <!-- Runs FIRST, at validate: fails the build with a plain "Some required files are missing"
-                 message naming both vendored paths, before exec-maven-plugin below could otherwise
-                 mis-launch one of them as a class name (see agent-layer.md "The .mvn/ requirement"). -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-enforcer-plugin</artifactId>
-                <version>${maven.enforcer.plugin.version}</version>
-                <executions>
-                    <execution>
-                        <id>agent-layer-vendored-files-exist</id>
-                        <phase>validate</phase>
-                        <goals>
-                            <goal>enforce</goal>
-                        </goals>
-                        <configuration>
-                            <rules>
-                                <requireFilesExist>
-                                    <files>
-                                        <file>${maven.multiModuleProjectDirectory}/.claude/stack/java/agent-layer-assembly.xml</file>
-                                        <file>${maven.multiModuleProjectDirectory}/.claude/stack/java/tooling/AgentLayerCheck.java</file>
-                                    </files>
-                                </requireFilesExist>
-                            </rules>
-                            <fail>true</fail>
-                        </configuration>
-                    </execution>
-                </executions>
-            </plugin>
-            <!-- Runs before packaging (prepare-package): a broken agent layer under src/agent-layer never
-                 reaches the assembly step below and never gets published. New execution id alongside the
-                 root pom's own check-array-nullability execution (root pom, inherited=false) — that one is
-                 left untouched. -->
-            <plugin>
-                <groupId>org.codehaus.mojo</groupId>
-                <artifactId>exec-maven-plugin</artifactId>
-                <version>${exec.maven.plugin.version}</version>
-                <executions>
-                    <execution>
-                        <id>agent-layer-check</id>
-                        <phase>prepare-package</phase>
-                        <goals>
-                            <goal>exec</goal>
-                        </goals>
-                        <configuration>
-                            <executable>java</executable>
-                            <arguments>
-                                <argument>${maven.multiModuleProjectDirectory}/.claude/stack/java/tooling/AgentLayerCheck.java</argument>
-                                <argument>${project.basedir}/src/agent-layer</argument>
-                            </arguments>
-                        </configuration>
-                    </execution>
-                </executions>
-            </plugin>
-            <!-- Attaches the agent-layer zip at package. The descriptor's own <id>agent-layer</id> gives
-                 the attached artifact its classifier - no <classifier> configuration needed here. -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-assembly-plugin</artifactId>
-                <version>${maven.assembly.plugin.version}</version>
-                <executions>
-                    <execution>
-                        <id>agent-layer-package</id>
-                        <phase>package</phase>
-                        <goals>
-                            <goal>single</goal>
-                        </goals>
-                        <configuration>
-                            <descriptors>
-                                <descriptor>${maven.multiModuleProjectDirectory}/.claude/stack/java/agent-layer-assembly.xml</descriptor>
-                            </descriptors>
-                        </configuration>
-                    </execution>
-                </executions>
-            </plugin>
         </plugins>
         <resources>
             <!-- Descriptor contract: the version in META-INF/kekrop/handler.properties is
@@ -177,5 +99,103 @@
             </resource>
         </resources>
     </build>
+
+    <!-- The agent-layer zip is packaged with two files vendored under .claude/. The source tree published on GitHub
+         leaves .claude/ out (build-support/publish-excluded-paths.txt), so there the zip is not built. The profile is
+         keyed on the vendored manifest .claude/instructions.yml, which only the full repository has (a clone may
+         get a .claude/ directory of its own), and not on the two files: where the manifest is, a missing one
+         still fails the build. -->
+    <profiles>
+        <profile>
+            <id>agent-layer</id>
+            <activation>
+                <file>
+                    <exists>${basedir}/../.claude/instructions.yml</exists>
+                </file>
+            </activation>
+            <build>
+                <plugins>
+                    <!-- Agent-layer packaging (.claude/stack/java/agent-layer.md "Enabling packaging"): three plugin executions, ready-to-paste per that vendored recipe. Paths below
+                         are exactly as vendored, referenced by path, never copied — the next bootstrap.sh re-vendor
+                         updates the check/descriptor with no hand edit here. No agent-core <parent>/registry
+                         dependency is introduced anywhere below. -->
+                    <!-- Runs FIRST, at validate: fails the build with a plain "Some required files are missing"
+                         message naming both vendored paths, before exec-maven-plugin below could otherwise
+                         mis-launch one of them as a class name (see agent-layer.md "The .mvn/ requirement"). -->
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-enforcer-plugin</artifactId>
+                        <version>${maven.enforcer.plugin.version}</version>
+                        <executions>
+                            <execution>
+                                <id>agent-layer-vendored-files-exist</id>
+                                <phase>validate</phase>
+                                <goals>
+                                    <goal>enforce</goal>
+                                </goals>
+                                <configuration>
+                                    <rules>
+                                        <requireFilesExist>
+                                            <files>
+                                                <file>${maven.multiModuleProjectDirectory}/.claude/stack/java/agent-layer-assembly.xml</file>
+                                                <file>${maven.multiModuleProjectDirectory}/.claude/stack/java/tooling/AgentLayerCheck.java</file>
+                                            </files>
+                                        </requireFilesExist>
+                                    </rules>
+                                    <fail>true</fail>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <!-- Runs before packaging (prepare-package): a broken agent layer under src/agent-layer never
+                         reaches the assembly step below and never gets published. New execution id alongside the
+                         root pom's own check-array-nullability execution (root pom, inherited=false) — that one is
+                         left untouched. -->
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>exec-maven-plugin</artifactId>
+                        <version>${exec.maven.plugin.version}</version>
+                        <executions>
+                            <execution>
+                                <id>agent-layer-check</id>
+                                <phase>prepare-package</phase>
+                                <goals>
+                                    <goal>exec</goal>
+                                </goals>
+                                <configuration>
+                                    <executable>java</executable>
+                                    <arguments>
+                                        <argument>${maven.multiModuleProjectDirectory}/.claude/stack/java/tooling/AgentLayerCheck.java</argument>
+                                        <argument>${project.basedir}/src/agent-layer</argument>
+                                    </arguments>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <!-- Attaches the agent-layer zip at package. The descriptor's own <id>agent-layer</id> gives
+                         the attached artifact its classifier - no <classifier> configuration needed here. -->
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-assembly-plugin</artifactId>
+                        <version>${maven.assembly.plugin.version}</version>
+                        <executions>
+                            <execution>
+                                <id>agent-layer-package</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>single</goal>
+                                </goals>
+                                <configuration>
+                                    <descriptors>
+                                        <descriptor>${maven.multiModuleProjectDirectory}/.claude/stack/java/agent-layer-assembly.xml</descriptor>
+                                    </descriptors>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 
 </project>

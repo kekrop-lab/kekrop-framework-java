@@ -41,9 +41,9 @@ An instance field of a controller is logged as a WARN through the engine log and
 
 ### WEB-HANDLER-ROUTETABLE-9 — A route returning only null must declare the return type nullable
 - **kind:** req
-- **depends:** WEB-HANDLER-DISPATCHER-8
+- **depends:** WEB-HANDLER-DISPATCHER-8, WEB-HANDLER-OUTCOME-20
 
-A method returning bare `Void` or `Response<Void>` without `@Nullable` on the method fails the build ("can only ever be null ... mark it @Nullable"); with `@Nullable` it is accepted. The check is purely structural, on the declared type: `Void` holds no instance but `null`. Whether a body ever returns null at runtime is not decidable, and stays a runtime rule (`@Nullable` with a `null` result answers 404, WEB-HANDLER-DISPATCHER-8).
+A method returning bare `Void` or `Response<Void>` without `@Nullable` on the method fails the build ("can only ever be null ... mark it @Nullable"); with `@Nullable` it is accepted. `Outcome<Void, R>` needs no `@Nullable` (WEB-HANDLER-OUTCOME-20). The check is purely structural, on the declared type: `Void` holds no instance but `null`. Whether a body ever returns null at runtime is not decidable, and stays a runtime rule (`@Nullable` with a `null` result answers 404, WEB-HANDLER-DISPATCHER-8).
 
 ### WEB-HANDLER-ROUTETABLE-10 — A Response return type must declare exactly one concrete type argument
 - **kind:** req
@@ -90,8 +90,8 @@ At run end the module's routes are printed once through `RouteTable.logTo` to th
 
 The gathered routes are run-scoped state, never static mutable state: one JVM, the Maven build, runs many engine runs, and a route left by one module must never reach another, neither in the duplicate check nor in the table. A build sees only its own Maven module, so a duplicate between controllers of two different modules of one application is not seen by it and still surfaces only at server start as `DuplicateRouteException` of `kekrop-web-core`; this is a known limit of build-time analysis, not a defect.
 
-### WEB-HANDLER-ROUTETABLE-18 — @ConditionalGet on a method that is not a @Get or @Head route, or whose return type is neither Response nor Outcome, fails the build
+### WEB-HANDLER-ROUTETABLE-18 — @ConditionalGet on a method that is not a @Get or @Head route, or whose return type is neither Response nor Outcome with a body type, fails the build
 - **kind:** req
-- **depends:** WEB-HANDLER-ROUTETABLE-10, WEB-RESPONSE-16, WEB-HANDLER-OUTCOME-3
+- **depends:** WEB-HANDLER-ROUTETABLE-10, WEB-RESPONSE-16, WEB-HANDLER-OUTCOME-3, WEB-HANDLER-OUTCOME-20
 
-`@ConditionalGet` (WEB-RESPONSE-16) on a route method that is not `@Get` or `@Head`, and on a route method whose declared return type is neither `Response<T>` (WEB-HANDLER-ROUTETABLE-10) nor `Outcome<T, R>`, whose success outcome is answered as a `Response<T>` (WEB-HANDLER-OUTCOME-3), each fail the build with a `RouteTableException` naming the controller, the method and the rule that is broken.
+`@ConditionalGet` (WEB-RESPONSE-16) on a route method that is not `@Get` or `@Head`, and on a route method whose declared return type is neither `Response<T>` (WEB-HANDLER-ROUTETABLE-10) nor `Outcome<T, R>`, whose success outcome is answered as a `Response<T>` (WEB-HANDLER-OUTCOME-3), each fail the build with a `RouteTableException` naming the controller, the method and the rule that is broken. So does `@ConditionalGet` on a route returning `Outcome<Void, R>` (WEB-HANDLER-OUTCOME-20): a success without a body has no representation to compare.

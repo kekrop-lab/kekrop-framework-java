@@ -107,7 +107,7 @@ import org.kekrop.model.ast.type.complex.KekropComplexTypeBuilder;
 import org.kekrop.model.ast.typeparam.KekropTypeParameter;
 
 /**
- * The <b>non-capturing anonymous-class desugar</b> pass. It
+ * The <b>anonymous-class desugar</b> pass. It
  * runs once per {@link KekropEngine#run(EngineInput)}, <b>after</b> every handler has finished but
  * <b>before</b> the {@code kekrop-bytecode} write, and rewrites every generated {@code new T(args){body}}
  * ({@link NewExpression#getBody()} {@code != null}) it finds in a changed class's generated method bodies
@@ -122,16 +122,20 @@ import org.kekrop.model.ast.typeparam.KekropTypeParameter;
  * same no-classload pattern as {@link ClasspathExternalCallResolver} and
  * {@link ClassWorld#loadNeighbor}; an unresolvable / malformed {@code T} is a located
  * {@link EngineException}.</li>
- * <li><b>Verbatim hoist (ENGINE-DESUGAR-4).</b> The anonymous body's members are moved into the satellite
- * unchanged, only the owning-class back-reference is repointed to the satellite.</li>
+ * <li><b>Verbatim hoist (ENGINE-DESUGAR-4).</b> The anonymous body's members are moved into the satellite; the
+ * owning-class back-reference is repointed to it, and only a capturing body has its method bodies rewritten
+ * (ENGINE-DESUGAR-6).</li>
+ * <li><b>Generics survive (ENGINE-DESUGAR-5).</b> The satellite takes {@code T} with its type arguments and
+ * declares the enclosing type variables that it names ({@link EnclosingTypeVariables}).</li>
  * <li><b>Reuses the new-class write-back.</b> The satellite is registered through {@link Context#createClass(String)}:
  * born-changed, no original bytes, its generated body lowered by {@code write}. The satellite declares
  * {@code Outer} as its declaring class and {@code Outer} lists it as nested, so it becomes a member class of
  * {@code Outer} and joins its nest ({@link NestCompletion}, ENGINE-CREATION-3).</li>
  * </ul>
  * <p>
- * <b>Boundaries (fail-fast, this slice).</b> A body that <b>captures</b> an enclosing local, parameter or
- * {@code this}/field reference is out of scope and is rejected with a clear message; the
+ * <b>Boundaries (fail-fast, this slice).</b> A body may capture an enclosing local or parameter
+ * (ENGINE-DESUGAR-6) but not write to it (ENGINE-DESUGAR-9). A body that reaches the enclosing instance
+ * ({@code this}, an instance field or method) is rejected with a clear message (ENGINE-DESUGAR-7); the
  * capture analysis is <b>sound and fail-closed</b> — see {@link CaptureAnalysis} — so an unprovable body is
  * rejected rather than hoisted blind. Constructor arguments to the hoisted class ({@code super(args)}) are
  * likewise rejected — the {@code kekrop-bytecode} write side lowers only a no-argument {@code super()} — and a class
@@ -172,7 +176,7 @@ final class AnonymousClassDesugar {
     }
 
     /**
-     * Desugars every non-capturing generated anonymous-class body in the run's changed classes, mutating
+     * Desugars every generated anonymous-class body in the run's changed classes, mutating
      * {@code world} in place: the enclosing call site is repointed to {@code new Outer$anonN(...)} and each
      * satellite is registered (born-changed) so the write-once-at-end pass emits it.
      * <p>
@@ -501,7 +505,9 @@ final class AnonymousClassDesugar {
         // it.
         KekropPlainClassBuilder satellite = scope.world.createClass(satelliteQName);
         satellite.withDeclaringClass(outerStub);
-        KekropComplexType supertype = complexType(supertypeQName);
+        // With its type arguments, which the write side puts into the satellite's Signature only:
+        // the class file's superclass and interface entries stay erased (ENGINE-DESUGAR-5).
+        KekropComplexType supertype = newExpression.getType();
         if (supertypeIsInterface) {
             // extends Object implements T: the model carries null for the implicit Object
             // superclass.

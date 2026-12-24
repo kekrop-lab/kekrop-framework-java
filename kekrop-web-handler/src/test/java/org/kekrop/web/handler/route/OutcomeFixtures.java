@@ -174,6 +174,18 @@ final class OutcomeFixtures {
                     registrar,
                     harness.newRequest(verb, path, Map.of(), Map.of(), Map.of(), Map.of()));
         }
+
+        /** As above, into {@code captured}, which stays readable when the handler throws. */
+        void call(
+                @NotNull String verb,
+                @NotNull String path,
+                @NotNull Harness.CapturedResponse captured)
+                throws Exception {
+            harness.invokeRegistrar(
+                    registrar,
+                    harness.newRequest(verb, path, Map.of(), Map.of(), Map.of(), Map.of()),
+                    captured);
+        }
     }
 
     /** Compiles {@code sources} (the controller {@code name} is one of them) and reads them back. */
