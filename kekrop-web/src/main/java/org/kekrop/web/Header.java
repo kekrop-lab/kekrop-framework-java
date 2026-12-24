@@ -14,9 +14,11 @@ import java.lang.annotation.Target;
  * spelling) is {@code kekrop-web-handler}'s build-time concern, not this annotation's; an
  * explicit value overrides the derivation.
  *
- * <p><b>Optionality.</b> A method is mandatory unless it is {@code @Nullable} ({@code WEB-GROUP-8}).
- * There is no build-time default for a header, unlike {@link Query#def()}: a missing header and an
- * empty header value are distinct client-observable facts ({@code WEB-GROUP-3}).
+ * <p><b>Optionality.</b> A method other than a {@code List} one is mandatory unless it is
+ * {@code @Nullable} ({@code WEB-GROUP-8}); a {@code List} method is never mandatory, an absent header
+ * gives an empty list. There is no build-time default for a header, unlike {@link Query#def()}: a
+ * missing header and an empty header value are distinct client-observable facts
+ * ({@code WEB-GROUP-3}).
  *
  * <p><b>Member type.</b> A {@code String} member receives the whole header value; a {@code List}
  * member receives the items split at every unquoted comma and is only for list-shaped headers such as

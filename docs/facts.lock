@@ -12865,7 +12865,7 @@
     "INFRA-BUILD-11": {
       "depends": {
         "INFRA-BUILD-10": "f97cde7b7a7c9368",
-        "INFRA-PUBLICATION-13": "5793f8d274087ddf",
+        "INFRA-PUBLICATION-13": "2dac079a0c1ee9e5",
         "INFRA-PUBLICATION-17": "5544fb9d18d9a294"
       },
       "fingerprint": "af6c8f9bd4a2ee2c",
@@ -13277,7 +13277,7 @@
     },
     "INFRA-PUBLICATION-1": {
       "depends": {
-        "INFRA-PUBLICATION-14": "f4f9b1b31ef41f39",
+        "INFRA-PUBLICATION-14": "0c776f376423e675",
         "INFRA-PUBLICATION-9": "52c96334c9bedafa",
         "INFRA-REGISTRY-1": "1f213f817a593d20"
       },
@@ -13287,7 +13287,7 @@
     "INFRA-PUBLICATION-10": {
       "depends": {
         "INFRA-BUILD-10": "f97cde7b7a7c9368",
-        "INFRA-PUBLICATION-14": "f4f9b1b31ef41f39"
+        "INFRA-PUBLICATION-14": "0c776f376423e675"
       },
       "fingerprint": "89d0affa1a91cec0",
       "kind": "info"
@@ -13302,7 +13302,7 @@
     "INFRA-PUBLICATION-12": {
       "depends": {
         "INFRA-PUBLICATION-10": "89d0affa1a91cec0",
-        "INFRA-PUBLICATION-13": "5793f8d274087ddf",
+        "INFRA-PUBLICATION-13": "2dac079a0c1ee9e5",
         "INFRA-PUBLICATION-17": "5544fb9d18d9a294",
         "INFRA-PUBLICATION-23": "4b0bdd13c09f0b8c"
       },
@@ -13313,27 +13313,28 @@
       "depends": {
         "INFRA-BUILD-11": "af6c8f9bd4a2ee2c",
         "INFRA-PUBLICATION-10": "89d0affa1a91cec0",
-        "INFRA-PUBLICATION-14": "f4f9b1b31ef41f39",
+        "INFRA-PUBLICATION-14": "0c776f376423e675",
+        "INFRA-PUBLICATION-47": "88b83e0b11378a80",
         "INFRA-PUBLICATION-7": "bd0e2b80e5b57c6c",
         "INFRA-REGISTRY-1": "1f213f817a593d20",
         "INFRA-REGISTRY-8": "e324d4fef46c360c"
       },
-      "fingerprint": "5793f8d274087ddf",
+      "fingerprint": "2dac079a0c1ee9e5",
       "kind": "info"
     },
     "INFRA-PUBLICATION-14": {
       "depends": {
-        "INFRA-PUBLICATION-13": "5793f8d274087ddf",
+        "INFRA-PUBLICATION-13": "2dac079a0c1ee9e5",
         "INFRA-PUBLICATION-3": "9d1fa08b631a390f",
         "INFRA-PUBLICATION-5": "d045aa539cfac080"
       },
-      "fingerprint": "f4f9b1b31ef41f39",
+      "fingerprint": "0c776f376423e675",
       "kind": "info"
     },
     "INFRA-PUBLICATION-15": {
       "depends": {
-        "INFRA-PUBLICATION-13": "5793f8d274087ddf",
-        "INFRA-PUBLICATION-14": "f4f9b1b31ef41f39",
+        "INFRA-PUBLICATION-13": "2dac079a0c1ee9e5",
+        "INFRA-PUBLICATION-14": "0c776f376423e675",
         "INFRA-PUBLICATION-22": "2f4454418eb178bb"
       },
       "fingerprint": "622ecba2aed173ed",
@@ -13341,7 +13342,7 @@
     },
     "INFRA-PUBLICATION-16": {
       "depends": {
-        "INFRA-PUBLICATION-13": "5793f8d274087ddf",
+        "INFRA-PUBLICATION-13": "2dac079a0c1ee9e5",
         "INFRA-PUBLICATION-21": "73a76c286464efb9"
       },
       "fingerprint": "38e39e0c0198145b",
@@ -13349,8 +13350,8 @@
     },
     "INFRA-PUBLICATION-17": {
       "depends": {
-        "INFRA-PUBLICATION-13": "5793f8d274087ddf",
-        "INFRA-PUBLICATION-14": "f4f9b1b31ef41f39",
+        "INFRA-PUBLICATION-13": "2dac079a0c1ee9e5",
+        "INFRA-PUBLICATION-14": "0c776f376423e675",
         "INFRA-PUBLICATION-22": "2f4454418eb178bb",
         "INFRA-PUBLICATION-24": "d8394f8a74a46e63",
         "INFRA-REGISTRY-8": "e324d4fef46c360c"
@@ -13368,7 +13369,7 @@
     },
     "INFRA-PUBLICATION-19": {
       "depends": {
-        "INFRA-PUBLICATION-14": "f4f9b1b31ef41f39",
+        "INFRA-PUBLICATION-14": "0c776f376423e675",
         "INFRA-PUBLICATION-17": "5544fb9d18d9a294",
         "INFRA-PUBLICATION-21": "73a76c286464efb9",
         "INFRA-PUBLICATION-4": "2f16a8ad422aa233"
@@ -13385,7 +13386,7 @@
     },
     "INFRA-PUBLICATION-20": {
       "depends": {
-        "INFRA-PUBLICATION-13": "5793f8d274087ddf",
+        "INFRA-PUBLICATION-13": "2dac079a0c1ee9e5",
         "INFRA-REGISTRY-1": "1f213f817a593d20"
       },
       "fingerprint": "9e78af765dcdd5f3",
@@ -13393,7 +13394,7 @@
     },
     "INFRA-PUBLICATION-21": {
       "depends": {
-        "INFRA-PUBLICATION-13": "5793f8d274087ddf"
+        "INFRA-PUBLICATION-13": "2dac079a0c1ee9e5"
       },
       "fingerprint": "73a76c286464efb9",
       "kind": "info"
@@ -13415,7 +13416,7 @@
     },
     "INFRA-PUBLICATION-24": {
       "depends": {
-        "INFRA-PUBLICATION-13": "5793f8d274087ddf",
+        "INFRA-PUBLICATION-13": "2dac079a0c1ee9e5",
         "INFRA-PUBLICATION-17": "5544fb9d18d9a294",
         "INFRA-PUBLICATION-22": "2f4454418eb178bb"
       },
@@ -13424,25 +13425,24 @@
     },
     "INFRA-PUBLICATION-25": {
       "depends": {
-        "INFRA-PUBLICATION-14": "f4f9b1b31ef41f39"
+        "INFRA-PUBLICATION-14": "0c776f376423e675"
       },
       "fingerprint": "5ad53e847627c5f9",
       "kind": "info"
     },
     "INFRA-PUBLICATION-26": {
       "depends": {
-        "INFRA-PUBLICATION-13": "5793f8d274087ddf",
-        "INFRA-PUBLICATION-15": "622ecba2aed173ed",
-        "INFRA-PUBLICATION-16": "38e39e0c0198145b"
+        "INFRA-PUBLICATION-13": "2dac079a0c1ee9e5",
+        "INFRA-REGISTRY-1": "1f213f817a593d20"
       },
-      "fingerprint": "c8340a026fd15c65",
+      "fingerprint": "041124ca0bb26746",
       "kind": "info"
     },
     "INFRA-PUBLICATION-27": {
       "depends": {
         "INFRA-PUBLICATION-17": "5544fb9d18d9a294",
         "INFRA-PUBLICATION-18": "958a24a6dbb677ff",
-        "INFRA-PUBLICATION-26": "c8340a026fd15c65",
+        "INFRA-PUBLICATION-26": "041124ca0bb26746",
         "INFRA-PUBLICATION-28": "b35e79e416ff1329"
       },
       "fingerprint": "67e758b6860fd477",
@@ -13465,8 +13465,8 @@
     "INFRA-PUBLICATION-3": {
       "depends": {
         "INFRA-PUBLICATION-1": "047cf7737b25a007",
-        "INFRA-PUBLICATION-13": "5793f8d274087ddf",
-        "INFRA-PUBLICATION-14": "f4f9b1b31ef41f39"
+        "INFRA-PUBLICATION-13": "2dac079a0c1ee9e5",
+        "INFRA-PUBLICATION-14": "0c776f376423e675"
       },
       "fingerprint": "9d1fa08b631a390f",
       "kind": "info"
@@ -13514,7 +13514,7 @@
     },
     "INFRA-PUBLICATION-35": {
       "depends": {
-        "INFRA-PUBLICATION-26": "c8340a026fd15c65",
+        "INFRA-PUBLICATION-26": "041124ca0bb26746",
         "INFRA-PUBLICATION-27": "67e758b6860fd477",
         "INFRA-PUBLICATION-28": "b35e79e416ff1329",
         "INFRA-PUBLICATION-29": "12744c7e5a55f3f0",
@@ -13574,7 +13574,7 @@
     },
     "INFRA-PUBLICATION-41": {
       "depends": {
-        "INFRA-PUBLICATION-26": "c8340a026fd15c65",
+        "INFRA-PUBLICATION-26": "041124ca0bb26746",
         "INFRA-PUBLICATION-27": "67e758b6860fd477",
         "INFRA-PUBLICATION-29": "12744c7e5a55f3f0",
         "INFRA-PUBLICATION-38": "f93bd841490dbb55"
@@ -13600,31 +13600,41 @@
     "INFRA-PUBLICATION-44": {
       "depends": {
         "INFRA-PUBLICATION-1": "047cf7737b25a007",
-        "INFRA-PUBLICATION-13": "5793f8d274087ddf",
-        "INFRA-PUBLICATION-16": "38e39e0c0198145b"
+        "INFRA-PUBLICATION-13": "2dac079a0c1ee9e5",
+        "INFRA-PUBLICATION-45": "d30d09318709baf6",
+        "INFRA-PUBLICATION-46": "64bf1d3cc8e85606"
       },
-      "fingerprint": "9ceb5b4232b5eb63",
+      "fingerprint": "0cbb57d1e0de82bd",
       "kind": "info"
     },
     "INFRA-PUBLICATION-45": {
       "depends": {
         "INFRA-PUBLICATION-15": "622ecba2aed173ed",
-        "INFRA-PUBLICATION-44": "9ceb5b4232b5eb63"
+        "INFRA-PUBLICATION-44": "0cbb57d1e0de82bd"
       },
-      "fingerprint": "4dd4951e240edb7a",
+      "fingerprint": "d30d09318709baf6",
       "kind": "info"
     },
     "INFRA-PUBLICATION-46": {
       "depends": {
         "INFRA-PUBLICATION-20": "9e78af765dcdd5f3",
-        "INFRA-PUBLICATION-44": "9ceb5b4232b5eb63"
+        "INFRA-PUBLICATION-44": "0cbb57d1e0de82bd"
       },
       "fingerprint": "64bf1d3cc8e85606",
       "kind": "info"
     },
+    "INFRA-PUBLICATION-47": {
+      "depends": {
+        "INFRA-PUBLICATION-16": "38e39e0c0198145b",
+        "INFRA-PUBLICATION-29": "12744c7e5a55f3f0",
+        "INFRA-REGISTRY-1": "1f213f817a593d20"
+      },
+      "fingerprint": "88b83e0b11378a80",
+      "kind": "info"
+    },
     "INFRA-PUBLICATION-5": {
       "depends": {
-        "INFRA-PUBLICATION-13": "5793f8d274087ddf",
+        "INFRA-PUBLICATION-13": "2dac079a0c1ee9e5",
         "INFRA-PUBLICATION-19": "c444870038b3fddc",
         "INFRA-PUBLICATION-3": "9d1fa08b631a390f",
         "INFRA-PUBLICATION-4": "2f16a8ad422aa233",
@@ -13635,7 +13645,7 @@
     },
     "INFRA-PUBLICATION-6": {
       "depends": {
-        "INFRA-PUBLICATION-13": "5793f8d274087ddf",
+        "INFRA-PUBLICATION-13": "2dac079a0c1ee9e5",
         "INFRA-PUBLICATION-2": "79f178dbdccebda6",
         "INFRA-QODANA-3": "e2d4f1646f17b5cf",
         "INFRA-REGISTRY-1": "1f213f817a593d20"
@@ -13646,7 +13656,7 @@
     "INFRA-PUBLICATION-7": {
       "depends": {
         "INFRA-PUBLICATION-1": "047cf7737b25a007",
-        "INFRA-PUBLICATION-13": "5793f8d274087ddf",
+        "INFRA-PUBLICATION-13": "2dac079a0c1ee9e5",
         "INFRA-PUBLICATION-3": "9d1fa08b631a390f"
       },
       "fingerprint": "bd0e2b80e5b57c6c",
@@ -13654,7 +13664,7 @@
     },
     "INFRA-PUBLICATION-8": {
       "depends": {
-        "INFRA-PUBLICATION-13": "5793f8d274087ddf",
+        "INFRA-PUBLICATION-13": "2dac079a0c1ee9e5",
         "INFRA-PUBLICATION-17": "5544fb9d18d9a294",
         "INFRA-PUBLICATION-23": "4b0bdd13c09f0b8c",
         "INFRA-PUBLICATION-7": "bd0e2b80e5b57c6c"
@@ -22779,7 +22789,7 @@
       "depends": {
         "WEB-E2E-SAMPLE-13": "c65a8882f073400d",
         "WEB-E2E-SAMPLE-30": "a98f987d45516444",
-        "WEB-HANDLER-OPENAPI-11": "3f4836b7cd629bdc"
+        "WEB-HANDLER-OPENAPI-11": "ad4d5b2049544dd6"
       },
       "fingerprint": "a94e44e3bcf0f069",
       "kind": "req"
@@ -23196,9 +23206,10 @@
     "WEB-GROUP-8": {
       "depends": {
         "WEB-CORE-PROBLEM-11": "d9a1c65f58aaf452",
-        "WEB-CORE-PROBLEM-8": "8473b56e738390c8"
+        "WEB-CORE-PROBLEM-8": "8473b56e738390c8",
+        "WEB-GROUP-9": "a810981e00e60987"
       },
-      "fingerprint": "0e74c366d14657e0",
+      "fingerprint": "9204316045779199",
       "kind": "info"
     },
     "WEB-GROUP-9": {
@@ -24962,12 +24973,13 @@
     },
     "WEB-HANDLER-OPENAPI-11": {
       "depends": {
+        "WEB-HANDLER-GROUPS-7": "3b76192b9443de01",
         "WEB-HANDLER-OPENAPI-1": "5e0bf1648b66a1a1",
         "WEB-HANDLER-OPENAPI-12": "441d6bb653f5c0ac",
         "WEB-HANDLER-OPENAPI-24": "06ff8451ab835010",
         "WEB-HANDLER-OPENAPI-34": "4a9bc70583912857"
       },
-      "fingerprint": "3f4836b7cd629bdc",
+      "fingerprint": "ad4d5b2049544dd6",
       "kind": "req"
     },
     "WEB-HANDLER-OPENAPI-12": {
@@ -24986,7 +24998,7 @@
     "WEB-HANDLER-OPENAPI-13": {
       "depends": {
         "WEB-DOC-16": "1dd4f10e2668eb50",
-        "WEB-HANDLER-OPENAPI-11": "3f4836b7cd629bdc",
+        "WEB-HANDLER-OPENAPI-11": "ad4d5b2049544dd6",
         "WEB-HANDLER-OPENAPI-15": "21ffc3d37945e800",
         "WEB-HANDLER-OUTCOME-5": "86ee8fa32d0e9e83"
       },
@@ -25054,7 +25066,7 @@
       "depends": {
         "WEB-HANDLER-IDEMPOTENT-6": "d88af2f69c509651",
         "WEB-HANDLER-IDEMPOTENT-7": "f9ad8bb9f83358a0",
-        "WEB-HANDLER-OPENAPI-11": "3f4836b7cd629bdc"
+        "WEB-HANDLER-OPENAPI-11": "ad4d5b2049544dd6"
       },
       "fingerprint": "426d32cd494d5d4d",
       "kind": "req"
@@ -25082,7 +25094,7 @@
     "WEB-HANDLER-OPENAPI-23": {
       "depends": {
         "WEB-DOC-9": "0dbdd29a52f9aeec",
-        "WEB-HANDLER-OPENAPI-11": "3f4836b7cd629bdc",
+        "WEB-HANDLER-OPENAPI-11": "ad4d5b2049544dd6",
         "WEB-HANDLER-OPENAPI-15": "21ffc3d37945e800",
         "WEB-RESPONSE-16": "3e7779ee49a03c9a"
       },
@@ -25093,7 +25105,7 @@
       "depends": {
         "WEB-BODY-7": "67734aefad929cd2",
         "WEB-HANDLER-MULTIPART-9": "ff0e1d5940f248d8",
-        "WEB-HANDLER-OPENAPI-11": "3f4836b7cd629bdc",
+        "WEB-HANDLER-OPENAPI-11": "ad4d5b2049544dd6",
         "WEB-HANDLER-OPENAPI-25": "5d1925138a73d10a",
         "WEB-HANDLER-OUTCOME-11": "439b3b7253cfccb8",
         "WEB-HANDLER-OUTCOME-3": "4fafb49488b36161"
@@ -25177,7 +25189,7 @@
     },
     "WEB-HANDLER-OPENAPI-33": {
       "depends": {
-        "WEB-HANDLER-OPENAPI-11": "3f4836b7cd629bdc",
+        "WEB-HANDLER-OPENAPI-11": "ad4d5b2049544dd6",
         "WEB-HANDLER-OPENAPI-24": "06ff8451ab835010",
         "WEB-HANDLER-OPENAPI-34": "4a9bc70583912857"
       },
@@ -25186,7 +25198,7 @@
     },
     "WEB-HANDLER-OPENAPI-34": {
       "depends": {
-        "WEB-HANDLER-OPENAPI-11": "3f4836b7cd629bdc",
+        "WEB-HANDLER-OPENAPI-11": "ad4d5b2049544dd6",
         "WEB-HANDLER-OPENAPI-13": "32ab3faaac9d1447",
         "WEB-HANDLER-OUTCOME-14": "fdc3a937e8607363",
         "WEB-HANDLER-OUTCOME-20": "c6bc4f4f5f993489"
@@ -25985,7 +25997,7 @@
     },
     "WEB-HANDLER-VALIDATION-1": {
       "depends": {
-        "WEB-GROUP-8": "0e74c366d14657e0"
+        "WEB-GROUP-8": "9204316045779199"
       },
       "fingerprint": "31457063f8412191",
       "kind": "req"
@@ -26022,7 +26034,7 @@
     },
     "WEB-HANDLER-VALIDATION-5": {
       "depends": {
-        "WEB-GROUP-8": "0e74c366d14657e0",
+        "WEB-GROUP-8": "9204316045779199",
         "WEB-HANDLER-GROUPS-1": "fdf44da14c71f9d7",
         "WEB-HANDLER-VALIDATION-1": "31457063f8412191"
       },
@@ -31910,7 +31922,7 @@
       "WEB-HANDLER-VALIDATION-8": "0293039421d404ed"
     },
     "kekrop-web-handler/src/test/java/org/kekrop/web/handler/route/DownloadOpenApiTest.java": {
-      "WEB-HANDLER-OPENAPI-11": "3f4836b7cd629bdc",
+      "WEB-HANDLER-OPENAPI-11": "ad4d5b2049544dd6",
       "WEB-HANDLER-OPENAPI-24": "06ff8451ab835010",
       "WEB-HANDLER-OPENAPI-25": "5d1925138a73d10a",
       "WEB-HANDLER-OPENAPI-26": "e659616d3d20f7c3",
@@ -32045,7 +32057,7 @@
       "WEB-HANDLER-IDEMPOTENT-11": "024011e9d475b742",
       "WEB-HANDLER-IDEMPOTENT-16": "3be81377a5793408",
       "WEB-HANDLER-OPENAPI-1": "5e0bf1648b66a1a1",
-      "WEB-HANDLER-OPENAPI-11": "3f4836b7cd629bdc",
+      "WEB-HANDLER-OPENAPI-11": "ad4d5b2049544dd6",
       "WEB-HANDLER-OPENAPI-12": "441d6bb653f5c0ac",
       "WEB-HANDLER-OPENAPI-13": "32ab3faaac9d1447",
       "WEB-HANDLER-OPENAPI-14": "2c280dd0055a54a9",
@@ -32102,7 +32114,7 @@
       "WEB-HANDLER-ERRORSCHEMA-3": "bb8c87d524bad6fb",
       "WEB-HANDLER-ERRORSCHEMA-7": "5b700e9a33a6e069",
       "WEB-HANDLER-FAILURECODES-11": "9780839d42b26c12",
-      "WEB-HANDLER-OPENAPI-11": "3f4836b7cd629bdc",
+      "WEB-HANDLER-OPENAPI-11": "ad4d5b2049544dd6",
       "WEB-HANDLER-OPENAPI-13": "32ab3faaac9d1447",
       "WEB-HANDLER-OPENAPI-16": "0a61a94bbeb8fffc",
       "WEB-HANDLER-OPENAPI-34": "4a9bc70583912857",

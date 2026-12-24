@@ -66,6 +66,9 @@ and answering `409` for a duplicate are in the [`kekrop-web` README](kekrop-web/
 A complete `pom.xml` for the example above (the Java level is not optional: Kekrop needs Java 25, and Maven compiles
 for Java 8 unless told otherwise):
 
+The `kekrop.version` shown is the newest one on Maven Central; the releases between are on
+[GitHub](https://github.com/kekrop-lab/kekrop-framework-java) and are built from source.
+
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0">

@@ -499,7 +499,12 @@ final class OpenApiFragmentGenerator {
             // segment),
             // regardless of the member's own @Nullable/@Query(def=...) — every other source honours
             // it.
-            parameterObject.put("required", "path".equals(in) || !parameter.nullable());
+            // A repeated member binds an empty list when its key is absent, so no request lacking
+            // it
+            // is refused.
+            parameterObject.put(
+                    "required",
+                    "path".equals(in) || (!parameter.repeated() && !parameter.nullable()));
             Map<String, Object> schema = memberSchema(parameter, resolver);
             parameterObject.put("schema", schema);
             // A List<T> header is one header of comma-separated items: OpenAPI's "simple" style.
@@ -518,7 +523,8 @@ final class OpenApiFragmentGenerator {
     private static Map<String, Object> memberSchema(
             @NotNull RouteParameter parameter, @NotNull Function<String, KekropClass<?>> resolver) {
         Map<String, Object> elementSchema = scalarSchema(parameter.javaTypeName(), resolver);
-        if (parameter.defaultValue() != null) {
+        // The server ignores a default on a repeated member (an absent key gives an empty list).
+        if (parameter.defaultValue() != null && !parameter.repeated()) {
             elementSchema.put(
                     "default", literalFor(parameter.javaTypeName(), parameter.defaultValue()));
         }

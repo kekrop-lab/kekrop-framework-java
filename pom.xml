@@ -315,6 +315,9 @@
                             <centralBaseUrl>${kekrop.central.baseUrl}</centralBaseUrl>
                             <autoPublish>false</autoPublish>
                             <waitUntil>validated</waitUntil>
+                            <!-- MD5 and SHA1, the two Central requires (default: all four), for the monthly file
+                                 limit of the publisher. -->
+                            <checksums>required</checksums>
                             <deploymentName>Kekrop Framework ${project.version}</deploymentName>
                             <skipPublishing>${maven.deploy.skip}</skipPublishing>
                         </configuration>
@@ -333,7 +336,7 @@
              intra-reactor dependency resolves it through ${project.version}. The published poms
              carry a LITERAL version because flatten-maven-plugin (inherited from agent-core-parent) rewrites ${revision}
              away at install/deploy time. Bump this one line to cut a new version. -->
-        <revision>0.46.0</revision>
+        <revision>0.47.0</revision>
         <!-- OWASP dependency-check-maven version (INFRA-DEPCHECK-1). Differs from the parent's default
              (12.2.2) on purpose: 13.x requires an NVD API key and this project has one. Bumped
              deliberately, never left floating. -->

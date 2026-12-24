@@ -25,7 +25,8 @@ import java.lang.annotation.Target;
  * the method signatures agree and only the binding differs.
  *
  * <p><b>Optionality and repetition.</b> Each method's own {@code @Nullable} marks it optional; {@link
- * Query#def()} supplies a build-time-parsed default instead. A {@code List<T>} return type reads a
+ * Query#def()} supplies a build-time-parsed default instead. A {@code List<T>} method is always
+ * optional (an absent key gives an empty list), and a {@link Query#def()} on it is ignored. Its return type reads a
  * repeated query key ({@code ids=1}, {@code ids=2}, ...); comma-joined or bracket-suffixed forms
  * ({@code ids=1,2,3}, {@code ids[]=}) are deliberately not standards and are not supported. Unknown
  * query parameters not named by any method are simply ignored, never an error.

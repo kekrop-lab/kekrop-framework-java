@@ -4,6 +4,10 @@
 //
 //     java build-support/CheckReadmes.java <repo-root>     scan the documents, fail on a violation
 //     java build-support/CheckReadmes.java --self-test      prove every rule can fail, on a throwaway tree
+//     java build-support/CheckReadmes.java --shown-version <repo-root>
+//                                                           print the one kekrop.version the documents show (read by
+//                                                           build-support/central-upload.sh); exit 1 when there is not
+//                                                           exactly one released x.y.z
 //
 // The documents are every README.md, REFERENCE.md, SCHEMA-CHANGES.md and HANDLERS.md of the tree. The fact
 // corpus under docs/, the vendored files under .claude/, build output and every other dot-directory are out of
@@ -19,8 +23,9 @@
 //   [anchor]     every #fragment of a link to a Markdown file names a heading (GitHub's slug rule) or an
 //                id/name attribute of that file;
 //   [version]    every kekrop.version value a document shows is one and the same released version (x.y.z, never a
-//                SNAPSHOT), and at least one document shows it; when the root pom's <revision> is a release (not a
-//                SNAPSHOT), that is the version the documents show;
+//                SNAPSHOT), and at least one document shows it; it is the newest version on Maven Central, so when the
+//                root pom's <revision> is a release (not a SNAPSHOT), the documents show that release or an older one,
+//                never a newer one (the parts x, y, z are compared as numbers);
 //   [example]    the examples of the root README are the ones the end-to-end sandboxes run. Every Java block of the
 //                README is one file: the sandbox file named after the type the block declares (kekrop-web-e2e/
 //                src/it/readme-app for the route example, kekrop-maven-plugin/src/it/answer-handler-example for the
@@ -35,6 +40,7 @@
 // failure is printed as one line `FAIL [rule] file[:line]: what`.
 
 import java.io.IOException;
+import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
@@ -48,6 +54,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
@@ -86,14 +93,25 @@ public final class CheckReadmes {
             selfTest();
             return;
         }
-        if (args.length != 1) {
-            System.err.println("usage: java CheckReadmes.java <repo-root> | --self-test");
+        boolean printShown = args.length == 2 && args[0].equals("--shown-version");
+        if (args.length != 1 && !printShown) {
+            System.err.println("usage: java CheckReadmes.java <repo-root> | --self-test | --shown-version <repo-root>");
             System.exit(2);
         }
-        Path root = Path.of(args[0]).toAbsolutePath().normalize();
+        Path root = Path.of(args[args.length - 1]).toAbsolutePath().normalize();
         if (!Files.isRegularFile(root.resolve("pom.xml"))) {
             System.err.println("not a repository root (no pom.xml): " + root);
             System.exit(2);
+        }
+        if (printShown) {
+            Optional<String> shown = shownRelease(root);
+            if (shown.isEmpty()) {
+                System.err.println("the documents show no single released kekrop.version: "
+                        + shownVersions(findDocuments(root)));
+                System.exit(1);
+            }
+            System.out.println(shown.get());
+            return;
         }
         Report report = check(root);
         if (report.failures().isEmpty()) {
@@ -386,7 +404,8 @@ public final class CheckReadmes {
 
     // ---- [version] -------------------------------------------------------------------------------
 
-    private static void checkVersions(Path root, List<Doc> docs, List<String> failures) throws IOException {
+    /** Every kekrop.version value the documents show, with the places (file:line) it stands in. */
+    private static Map<String, Set<String>> shownVersions(List<Doc> docs) {
         Map<String, Set<String>> shownIn = new LinkedHashMap<>();
         for (Doc doc : docs) {
             for (int i = 0; i < doc.lines().size(); i++) {
@@ -397,6 +416,32 @@ public final class CheckReadmes {
                 }
             }
         }
+        return shownIn;
+    }
+
+    /** The answer of --shown-version: present only when the documents show exactly one value and it is a release. */
+    static Optional<String> shownRelease(Path root) throws IOException {
+        Set<String> shown = shownVersions(findDocuments(root)).keySet();
+        return shown.size() == 1
+                ? shown.stream().filter(value -> RELEASE.matcher(value).matches()).findFirst()
+                : Optional.empty();
+    }
+
+    /** Compares two released x.y.z versions part by part, as numbers: 0.9.0 is older than 0.46.0. */
+    private static int compareReleases(String left, String right) {
+        String[] a = left.split("\\.");
+        String[] b = right.split("\\.");
+        for (int i = 0; i < 3; i++) {
+            int order = new BigInteger(a[i]).compareTo(new BigInteger(b[i]));
+            if (order != 0) {
+                return order;
+            }
+        }
+        return 0;
+    }
+
+    private static void checkVersions(Path root, List<Doc> docs, List<String> failures) throws IOException {
+        Map<String, Set<String>> shownIn = shownVersions(docs);
         if (shownIn.isEmpty()) {
             failures.add("[version] no document shows a kekrop.version value");
             return;
@@ -411,15 +456,22 @@ public final class CheckReadmes {
             failures.add("[version] the documents show " + shownIn.size() + " different kekrop.version values; "
                     + "one value must stand everywhere: " + shownIn);
         }
-        // On a build of a release (the root <revision> is not a SNAPSHOT) the documents name that very version.
+        // On a build of a release (the root <revision> is not a SNAPSHOT) the documents name that release or an older
+        // one: they show the newest version on Maven Central, and a release that is not sent there leaves them alone.
         Matcher revision = REVISION.matcher(Files.readString(root.resolve("pom.xml"), StandardCharsets.UTF_8));
-        if (revision.find() && !revision.group(1).endsWith("-SNAPSHOT") && !shownIn.containsKey(revision.group(1))) {
-            Set<String> files = new TreeSet<>();
-            shownIn.values().forEach(places -> places.forEach(place -> files.add(place.substring(0, place.lastIndexOf(':')))));
-            failures.add("[version] the root pom builds release " + revision.group(1) + " but the documents show "
-                    + shownIn.keySet() + "; raise kekrop.version to " + revision.group(1) + " in: "
-                    + String.join(", ", files));
+        if (!revision.find() || !RELEASE.matcher(revision.group(1)).matches()) {
+            return;
         }
+        String built = revision.group(1);
+        shownIn.forEach((value, where) -> {
+            if (RELEASE.matcher(value).matches() && compareReleases(value, built) > 0) {
+                Set<String> files = new TreeSet<>();
+                where.forEach(place -> files.add(place.substring(0, place.lastIndexOf(':'))));
+                failures.add("[version] the root pom builds release " + built + " but the documents show the newer "
+                        + value + ", which can not be on Maven Central yet; lower kekrop.version to " + built
+                        + " or to the newest version on Maven Central in: " + String.join(", ", files));
+            }
+        });
     }
 
     // ---- [example] -------------------------------------------------------------------------------
@@ -750,8 +802,15 @@ public final class CheckReadmes {
                     write(root, "pom.xml", POM.replace("<modules>", "<revision>1.2.3</revision><modules>")));
             expectClean(base, "a SNAPSHOT build of another version", root ->
                     write(root, "pom.xml", POM.replace("<modules>", "<revision>1.2.4-SNAPSHOT</revision><modules>")));
-            expectFail(base, "a release build of another version than the documents show", "[version] the root pom", root ->
+            expectClean(base, "a release build newer than the documents' version", root ->
                     write(root, "pom.xml", POM.replace("<modules>", "<revision>1.2.4</revision><modules>")));
+            expectClean(base, "a release build newer by the number, not by the text (1.10.0 over 1.2.3)", root ->
+                    write(root, "pom.xml", POM.replace("<modules>", "<revision>1.10.0</revision><modules>")));
+            expectFail(base, "a release build older than the documents' version", "[version] the root pom", root ->
+                    write(root, "pom.xml", POM.replace("<modules>", "<revision>1.2.2</revision><modules>")));
+            expectFail(base, "a release build of 0.9.0 while the documents show 1.2.3",
+                    "[version] the root pom",
+                    root -> write(root, "pom.xml", POM.replace("<modules>", "<revision>0.9.0</revision><modules>")));
             expectFail(base, "two different kekrop.version values", "[version]", root ->
                     write(root, "README.md", "# Root\n\n<kekrop.version>1.2.4</kekrop.version>\n"));
             expectFail(base, "a SNAPSHOT kekrop.version", "[version]", root -> {
@@ -761,6 +820,18 @@ public final class CheckReadmes {
             expectFail(base, "no kekrop.version at all", "[version] no document", root -> {
                 write(root, "README.md", "# Root\n");
                 write(root, "mod-a/README.md", README.replace("<kekrop.version>1.2.3</kekrop.version>", "none"));
+            });
+
+            expectShown(base, "one released version everywhere", Optional.of("1.2.3"), root -> { });
+            expectShown(base, "two different released versions", Optional.empty(), root ->
+                    write(root, "mod-a/REFERENCE.md", "<kekrop.version>1.2.4</kekrop.version>\n"));
+            expectShown(base, "a single SNAPSHOT version", Optional.empty(), root -> {
+                write(root, "README.md", "<kekrop.version>1.2.3-SNAPSHOT</kekrop.version>\n");
+                write(root, "mod-a/README.md", "# Module A\n");
+            });
+            expectShown(base, "no version at all", Optional.empty(), root -> {
+                write(root, "README.md", "# Root\n");
+                write(root, "mod-a/README.md", "# Module A\n");
             });
         } finally {
             deleteTree(base);
@@ -784,6 +855,18 @@ public final class CheckReadmes {
         List<String> failures = run(base, label, mutation);
         if (failures.stream().noneMatch(f -> f.contains(fragment))) {
             fail("expected a failure containing '" + fragment + "' for '" + label + "' but got " + failures);
+        }
+        cases++;
+    }
+
+    private static void expectShown(Path base, String label, Optional<String> expected, Mutation mutation)
+            throws IOException {
+        Path root = Files.createTempDirectory(base, "case");
+        goodTree(root);
+        mutation.apply(root);
+        Optional<String> shown = shownRelease(root);
+        if (!shown.equals(expected)) {
+            fail("expected the shown version " + expected + " for '" + label + "' but got " + shown);
         }
         cases++;
     }

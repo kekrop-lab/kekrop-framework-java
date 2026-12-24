@@ -3,7 +3,8 @@
 # it to Maven Central as ONE deployment through central-publishing-maven-plugin, checks what was really sent, and only
 # then lets it be published.
 #
-#   build-support/central-upload.sh publish     tag pipeline vX.Y.Z: the real upload; it stops at "validated" unless
+#   build-support/central-upload.sh publish     tag pipeline vX.Y.Z, played by hand for a release chosen for Maven
+#                                               Central: the real upload; it stops at "validated" unless
 #                                               CENTRAL_AUTO_PUBLISH is exactly "true", and then the script itself
 #                                               publishes, see below
 #   build-support/central-upload.sh rehearsal   the same under the version 0.0.0-rehearsal.<pipeline id>: it never
@@ -11,6 +12,10 @@
 #                                               job, also after a failure or a cancel
 #   build-support/central-upload.sh cleanup     the `after_script` of both jobs (it also runs after a cancel): drops the
 #                                               deployment that is still armed in the id file, if any
+#
+# The publish mode refuses, before it builds or uploads anything, a tag whose version is not the one the documents
+# show (read by CheckReadmes.java --shown-version): a reader copies kekrop.version from them, so they name the newest
+# version on Maven Central. A version already on Central ends green first, whatever the documents show.
 #
 # The plugin ALWAYS uploads user-managed (autoPublish is false in the profile, there is no switch), so the portal never
 # publishes by itself. The build runs ONCE, with the upload. After the portal validated the deployment, the bundle the
@@ -214,7 +219,20 @@ case "$published_rc" in
     ;;
 esac
 
-# ---- 6. the build and the upload: one deployment through the plugin, then wait for VALIDATED -----------------------
+# ---- 6. a release goes to Central only with documents that name it (publish mode) ----------------------------------
+# After the already-on-Central check, so a re-run of an older release still ends green; before anything is built.
+if [ "$mode" = publish ]; then
+  shown="$(java build-support/CheckReadmes.java --shown-version .)" || {
+    echo "Refusing to upload: the kekrop.version the documents show cannot be read." >&2
+    exit 1
+  }
+  if [ "$shown" != "$version" ]; then
+    echo "Refusing to upload: the documents show kekrop.version $shown, the tag is version $version. A release for Maven Central raises kekrop.version before the tag; a release that does not is not sent there." >&2
+    exit 1
+  fi
+fi
+
+# ---- 7. the build and the upload: one deployment through the plugin, then wait for VALIDATED -----------------------
 # Runs in the background and is waited for, so a TERM reaches the trap at once. Each log line is copied to the log file
 # and the deployment id is armed in the id file the moment the plugin prints it. `-Dmaven.install.skip=true`: the
 # release set is never installed into the shared Maven cache of the runner.
@@ -260,7 +278,7 @@ fi
 [ -n "$(armed_id)" ] || { echo "The upload build succeeded but no deployment id was captured: a person must check $PORTAL_URL/publishing/deployments." >&2; exit 1; }
 # From here the deployment is armed (uploaded and validated, not yet checked) until the guards pass.
 
-# ---- 7. what was really uploaded: unpack the bundle and run the three guards over it ---------------------------------
+# ---- 8. what was really uploaded: unpack the bundle and run the three guards over it ---------------------------------
 # The guards read the bundle the plugin sent (checksums included), not a second build, so they speak for exactly what
 # can be published. A failure drops the deployment (exit trap) and fails the job; nothing was published before this.
 bundle="$(find . -path ./.git -prune -o -name central-bundle.zip -print | head -n 1)"
@@ -297,7 +315,7 @@ fi
 # From here the deployment is the person's: ONE command disarms it, so no cancel or later failure can drop it.
 rm -f "$idfile"
 
-# ---- 8. publishing, publish mode only -------------------------------------------------------------------------------
+# ---- 9. publishing, publish mode only -------------------------------------------------------------------------------
 # Reached only after validation and passed guards. The final guard inside CentralPortal.java refuses any version that is
 # not X.Y.Z, so a rehearsal version can not publish even if this branch were reached by mistake.
 echo ""

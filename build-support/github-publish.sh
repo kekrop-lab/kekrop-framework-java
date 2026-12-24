@@ -3,7 +3,7 @@
 # clean commit per release, the tree of the release tag without the private paths, with the same tag and a GitHub Release,
 # to the default branch of the public repository. The private history is never pushed.
 #
-#   build-support/github-publish.sh publish     tag pipeline vX.Y.Z (after central-publish succeeded): commit + tag + Release
+#   build-support/github-publish.sh publish     every tag pipeline vX.Y.Z (after the stage verify): commit + tag + Release
 #   build-support/github-publish.sh rehearsal   the same steps with no second code path, into the ref refs/rehearsal/<pipeline id>
 #                                               and a DRAFT Release; reads its commit back, deletes both at the end of the job,
 #                                               also after a failure or a cancel

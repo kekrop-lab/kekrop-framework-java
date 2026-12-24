@@ -334,7 +334,7 @@ entry names the `field` and where it was read from (`in`: `query`, `header` or `
 
 | Violation `code` | When | Extra |
 |---|---|---|
-| `REQUIRED` | a mandatory value (not `@Nullable`, no default) is absent | |
+| `REQUIRED` | a mandatory value (not `@Nullable`, no default, not a `List`) is absent | |
 | `INVALID_VALUE` | the value cannot be converted to its declared type (a non-numeric `int`, an unparsable date, ...) | |
 | `UNKNOWN_VALUE` | an enum value is no code of the enum (see [Enum codes](#enum-codes-code)) | `allowed`: the enum's codes, in declaration order |
 | `OUT_OF_RANGE` | `PageQuery`'s `page`/`size` is outside its range | |
@@ -346,7 +346,8 @@ entry names the `field` and where it was read from (`in`: `query`, `header` or `
    {"code":"OUT_OF_RANGE","field":"size","in":"query"}]}
 ```
 
-An optional value (`@Nullable`, or `@Query(def = ...)`) that is left out is never a violation. A **path**
+An optional value (`@Nullable`, or `@Query(def = ...)`) that is left out is never a violation. A `List<T>` query or
+header member is always optional: left out, it is an empty list, and a `def` on it is ignored. A **path**
 value that cannot be converted to its declared type (an unknown enum constant included) is not a `422`: it
 answers the standard `404`, with no hint of what was wrong. The `@Body` has its own check (below) — a
 malformed JSON body or malformed multipart framing stays a `400`. The generated OpenAPI document declares

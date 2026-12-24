@@ -37,11 +37,11 @@ Groups compose by ordinary Java `extends` (for example a shared pagination group
 
 A group interface's methods carry their names in the class file unconditionally, as named members and not as synthesized method parameters, so the key each method binds to is always resolvable.
 
-### WEB-GROUP-8 — A group member is mandatory unless @Nullable or defaulted, and every violation of a request is reported together
+### WEB-GROUP-8 — A group member other than a List is mandatory unless @Nullable or defaulted, and every violation of a request is reported together
 - **kind:** info
-- **depends:** WEB-CORE-PROBLEM-8, WEB-CORE-PROBLEM-11
+- **depends:** WEB-CORE-PROBLEM-8, WEB-CORE-PROBLEM-11, WEB-GROUP-9
 
-For `@Query`, `@Header` and `@Cookie` members: an ordinary (non-`@Nullable`) method with no default is mandatory and a missing value answers `422` with code `INVALID_PARAMETER` and a `REQUIRED` violation naming the parameter (`in: query`, `header` or `cookie`); a present value that cannot be converted to the method's return type answers `422` too (`INVALID_VALUE`, or `UNKNOWN_VALUE` for an enum). A `@Nullable` return type makes the member optional. `@Query#def` is parsed at build time against the return type, so `def = "abc"` on an `int` member is a build error and the default is compiled in as a constant. The generated dispatcher and the build-time handler enforce this; the violation shapes are WEB-CORE-PROBLEM-8 to WEB-CORE-PROBLEM-11.
+For `@Query`, `@Header` and `@Cookie` members: an ordinary (non-`@Nullable`, non-`List`) method with no default is mandatory and a missing value answers `422` with code `INVALID_PARAMETER` and a `REQUIRED` violation naming the parameter (`in: query`, `header` or `cookie`); a present value that cannot be converted to the method's return type answers `422` too (`INVALID_VALUE`, or `UNKNOWN_VALUE` for an enum). A `@Nullable` return type makes the member optional. A `List<T>` `@Query` or `@Header` member is never mandatory: its absence gives an empty list (WEB-GROUP-9). `@Query#def` is parsed at build time against the return type, so `def = "abc"` on an `int` member is a build error and the default is compiled in as a constant. The generated dispatcher and the build-time handler enforce this; the violation shapes are WEB-CORE-PROBLEM-8 to WEB-CORE-PROBLEM-11.
 
 ### WEB-GROUP-9 — A List member reads every occurrence of a repeated query key or every comma-separated header item, and unknown query keys are ignored
 - **kind:** info

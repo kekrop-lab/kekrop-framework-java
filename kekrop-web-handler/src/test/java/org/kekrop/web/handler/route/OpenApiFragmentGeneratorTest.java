@@ -2030,7 +2030,7 @@ class OpenApiFragmentGeneratorTest {
         Map<String, Object> languages = parameterNamed(operation, "Accept-Language");
         assertThat(languages)
                 .containsEntry("in", "header")
-                .containsEntry("required", true)
+                .containsEntry("required", false)
                 .containsEntry("style", "simple");
         assertThat(asMap(languages.get("schema"))).containsEntry("type", "array");
         assertThat(asMap(asMap(languages.get("schema")).get("items")))
@@ -2045,6 +2045,56 @@ class OpenApiFragmentGeneratorTest {
         Map<String, Object> trace = parameterNamed(operation, "X-Trace-Id");
         assertThat(asMap(trace.get("schema"))).containsEntry("type", "string");
         assertThat(trace).doesNotContainKey("style");
+    }
+
+    // Pins WEB-HANDLER-OPENAPI-11.
+    @Test
+    @DisplayName(
+            "a List<T> query or header member is not required without @Nullable and carries no default "
+                    + "anywhere in its schema; a scalar member without a default stays required")
+    void repeatedMemberIsOptionalAndHasNoDefault() {
+        KekropInterfaceLike query =
+                queryGroup(
+                        "com.example.RepeatedQuery11",
+                        methodBuilder("tags", listOf(primType2(STRING_TYPE)))
+                                .withAnnotation(annotation("org.kekrop.web.Query"))
+                                .build(),
+                        queryMethodWithDefault(
+                                "sizes", listOf(primType2("java.lang.Integer")), "5"),
+                        methodBuilder("term", primType2(STRING_TYPE))
+                                .withAnnotation(annotation("org.kekrop.web.Query"))
+                                .build());
+        KekropInterfaceLike headers =
+                groupInterface(
+                        "com.example.RepeatedHeaders11",
+                        "org.kekrop.web.HeaderGroup",
+                        methodBuilder("xTags", listOf(primType2(STRING_TYPE)))
+                                .withAnnotation(annotation("org.kekrop.web.Header"))
+                                .build());
+        KekropPlainMethod search =
+                methodBuilder("search", primType(SimpleTypeEnum.VOID))
+                        .withAnnotation(verbAnnotation("org.kekrop.web.Get", "/repeated"))
+                        .withParameter(groupParam("query", query.qName()))
+                        .withParameter(groupParam("headers", headers.qName()))
+                        .build();
+        KekropPlainClass controller = controller("com.example.RepeatedController11", search);
+
+        FakeContext ctx = new FakeContext(controller, query.asClass(), headers.asClass());
+        OpenApiFragmentGenerator.generate(ctx, HttpVerb.GET);
+
+        Map<String, Object> operation = operationOf(ctx.singleFragmentJson(), "/repeated", "get");
+        assertThat(parameterNamed(operation, "tags")).containsEntry("required", false);
+        assertThat(parameterNamed(operation, "X-Tags")).containsEntry("required", false);
+        Map<String, Object> sizes = parameterNamed(operation, "sizes");
+        assertThat(sizes).containsEntry("required", false);
+        assertThat(sizes.get("schema"))
+                .isEqualTo(
+                        Map.of(
+                                "type",
+                                "array",
+                                "items",
+                                Map.of("type", "integer", "format", "int32")));
+        assertThat(parameterNamed(operation, "term")).containsEntry("required", true);
     }
 
     // Pins WEB-HANDLER-OPENAPI-11.

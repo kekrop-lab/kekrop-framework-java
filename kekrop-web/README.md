@@ -461,7 +461,8 @@ group interface.
 | `@Cookie` | Names a request cookie (default: the method name). | group member | `@Cookie("session") String session();` |
 | `@ClientIp` | Binds the client address as a `String`. It is the address of the connection, or the address from `Forwarded` / `X-Forwarded-For` when `web.trusted-proxies` names the proxy in front of you. | parameter | `@ClientIp String ip` |
 
-A group member is required unless it is `@Nullable` or has a `def`. Allowed types: `String`, `int`, `long`,
+A group member is required unless it is `@Nullable` or has a `def`. A `List` member is never required: when
+its key or header is absent it is an empty list, and a `def` on it is ignored. Allowed types: `String`, `int`, `long`,
 `boolean`, `BigDecimal`, `LocalDate`, `Instant`, an enum, and `List` of those. `PageQuery` is a ready-made
 `@QueryGroup` with `page()` (from 0, default 0) and `size()` (default 25, at most `web.page-size-max`).
 
