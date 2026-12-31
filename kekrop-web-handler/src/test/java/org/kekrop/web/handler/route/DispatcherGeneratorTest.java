@@ -3335,6 +3335,37 @@ class DispatcherGeneratorTest {
                 .hasMessageContaining("is final");
     }
 
+    // Pins WEB-HANDLER-SOCKET-17.
+    @Test
+    @DisplayName(
+            "BUILD ERROR: a controller method parameter of type KekropSocketConnection has no source")
+    void aConnectionParameterOfAControllerMethodIsBuildError() {
+        KekropMethodParameter connection =
+                new KekropMethodParameterBuilder(
+                                "socketConnection",
+                                complexType("org.kekrop.web.core.server.KekropSocketConnection"))
+                        .build();
+        KekropPlainMethod getMethod =
+                new KekropPlainMethodBuilder("peek")
+                        .withReturnType(voidType())
+                        .withAccessLevel(AccessLevel.PUBLIC)
+                        .withModifier(KekropModifier.STATIC)
+                        .withOwnClass(dummyOwner())
+                        .withAnnotation(verbAnnotation("org.kekrop.web.Get", "/peek"))
+                        .withParameter(connection)
+                        .build();
+        KekropPlainClass controller =
+                new KekropPlainClassBuilder("com.example.PeekController")
+                        .withAccessLevel(AccessLevel.PUBLIC)
+                        .withMethod(getMethod)
+                        .build();
+        FakeContext ctx = new FakeContext(controller);
+
+        assertThatThrownBy(() -> DispatcherGenerator.generate(ctx, HttpVerb.GET))
+                .isInstanceOf(RouteTableException.class)
+                .hasMessageContaining("socketConnection");
+    }
+
     // Pins WEB-HANDLER-MULTIPART-4.
     @Test
     @DisplayName(

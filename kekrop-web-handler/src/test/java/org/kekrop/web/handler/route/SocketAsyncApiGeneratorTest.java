@@ -3,6 +3,7 @@ package org.kekrop.web.handler.route;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +19,8 @@ import org.kekrop.model.ast.annotation.KekropAnnotation;
 import org.kekrop.model.ast.annotation.KekropAnnotationBuilder;
 import org.kekrop.model.ast.class_.KekropClass;
 import org.kekrop.model.ast.class_.KekropClassBuilder;
+import org.kekrop.model.ast.class_.annotation.KekropAnnotationClass;
+import org.kekrop.model.ast.class_.annotation.KekropAnnotationClassBuilder;
 import org.kekrop.model.ast.class_.interface_.KekropInterface;
 import org.kekrop.model.ast.class_.interface_.KekropInterfaceBuilder;
 import org.kekrop.model.ast.class_.plain.KekropPlainClass;
@@ -792,6 +795,354 @@ class SocketAsyncApiGeneratorTest {
                             StandardCharsets.UTF_8);
         }
         assertThat(ctx.singleFragmentJson()).isEqualTo(MiniJsonReader.parse(fixture));
+    }
+
+    // Pins WEB-HANDLER-SOCKET-16.
+    @Test
+    @DisplayName(
+            "the fragment of a socket whose callbacks declare a connection parameter is byte for byte the "
+                    + "fragment of the same socket without it")
+    void theConnectionParameterDoesNotAppearInTheFragment() {
+        String without = fragmentOf(false);
+
+        String with = fragmentOf(true);
+
+        assertThat(with).isEqualTo(without);
+    }
+
+    // Pins WEB-HANDLER-SOCKET-26.
+    @Test
+    @DisplayName("the fragment is the same with and without the keep-alive members of @Socket")
+    void theKeepAliveDoesNotAppearInTheFragment() {
+        String without = fragmentOfKeepAlive(false);
+
+        String with = fragmentOfKeepAlive(true);
+
+        assertThat(with).isEqualTo(without);
+    }
+
+    @NotNull
+    private static String fragmentOfKeepAlive(boolean withKeepAlive) {
+        KekropAnnotationBuilder socket =
+                new KekropAnnotationBuilder(complexType("org.kekrop.web.Socket"))
+                        .withParameter("value", complexType(STRING_TYPE_QNAME), "/alive");
+        if (withKeepAlive) {
+            KekropType intType = new KekropSimpleTypeBuilder().withType(SimpleTypeEnum.INT).build();
+            socket.withParameter("pingIntervalSeconds", intType, 5)
+                    .withParameter("pongTimeoutSeconds", intType, 7)
+                    .withParameter("pongTimeoutCloseCode", intType, 4123);
+        }
+        KekropPlainClass socketClass =
+                new KekropPlainClassBuilder("com.example.AliveSocket")
+                        .withAccessLevel(AccessLevel.PUBLIC)
+                        .withAnnotation(socket.build())
+                        .withMethod(
+                                staticMethod("onPing", voidType())
+                                        .withAnnotation(onMessage("ping"))
+                                        .build())
+                        .build();
+        FakeContext ctx = new FakeContext(socketClass);
+
+        SocketAsyncApiGenerator.generate(ctx);
+
+        return new String(ctx.registered.get(ctx.registeredPath()), StandardCharsets.UTF_8);
+    }
+
+    @NotNull
+    private static String fragmentOf(boolean withConnection) {
+        KekropPlainClass item = dto("com.example.Item", "id", longType());
+        KekropPlainClass moveMessage =
+                dto("com.example.MoveMessage", "direction", complexType(STRING_TYPE_QNAME));
+        KekropPlainMethod welcome =
+                staticMethod("welcome", complexType(item.getQName()), connectionIf(withConnection))
+                        .withAnnotation(annotation("org.kekrop.web.OnOpen"))
+                        .withAnnotation(annotation("org.kekrop.web.ToSender"))
+                        .build();
+        KekropMethodParameter message =
+                new KekropMethodParameterBuilder("msg", complexType(moveMessage.getQName()))
+                        .build();
+        KekropMethodParameter[] moveParameters =
+                withConnection
+                        ? new KekropMethodParameter[] {connectionIf(true)[0], message}
+                        : new KekropMethodParameter[] {message};
+        KekropPlainMethod move =
+                staticMethod("onMove", voidType(), moveParameters)
+                        .withAnnotation(onMessage("move"))
+                        .build();
+        KekropPlainMethod ping =
+                staticMethod("onPing", voidType(), connectionIf(withConnection))
+                        .withAnnotation(onMessage("ping"))
+                        .build();
+        KekropPlainMethod leave =
+                staticMethod("leave", voidType(), connectionIf(withConnection))
+                        .withAnnotation(annotation("org.kekrop.web.OnClose"))
+                        .build();
+        KekropPlainClass socketClass =
+                socketClassOf("com.example.GameSocket", "/game", welcome, move, ping, leave);
+        FakeContext ctx = new FakeContext(socketClass, item, moveMessage);
+
+        SocketAsyncApiGenerator.generate(ctx);
+
+        return new String(ctx.registered.get(ctx.registeredPath()), StandardCharsets.UTF_8);
+    }
+
+    @NotNull
+    private static KekropMethodParameter[] connectionIf(boolean present) {
+        if (!present) {
+            return new KekropMethodParameter[0];
+        }
+        return new KekropMethodParameter[] {
+            new KekropMethodParameterBuilder(
+                            "connection",
+                            complexType("org.kekrop.web.core.server.KekropSocketConnection"))
+                    .build()
+        };
+    }
+
+    // Pins WEB-HANDLER-ASYNCAPI-6, WEB-HANDLER-ASYNCAPI-7, WEB-HANDLER-SOCKET-9.
+    @Test
+    @DisplayName(
+            "an interceptor value standing before the DTO is not the payload: the fragment is byte for byte "
+                    + "the fragment of the same socket without it")
+    void anInterceptorValueBeforeTheDtoIsNotDocumented() {
+        FakeContext without = interceptorSocket(false, true);
+        FakeContext with = interceptorSocket(true, true);
+
+        SocketAsyncApiGenerator.generate(without);
+        SocketAsyncApiGenerator.generate(with);
+
+        assertThat(incomingMessage(with, "move").get("payload"))
+                .isEqualTo(Map.of("$ref", "#/components/schemas/com.example.MoveMessage"));
+        assertThat(with.rawFragment()).isEqualTo(without.rawFragment());
+    }
+
+    // Pins WEB-HANDLER-ASYNCAPI-6, WEB-HANDLER-ASYNCAPI-7, WEB-HANDLER-SOCKET-9.
+    @Test
+    @DisplayName(
+            "an @OnMessage method with an interceptor value and no DTO documents an object payload without "
+                    + "properties, never the interceptor value's type")
+    void anInterceptorValueWithoutADtoGivesAnEmptyObjectPayload() {
+        FakeContext ctx = interceptorSocket(true, false);
+
+        SocketAsyncApiGenerator.generate(ctx);
+
+        assertEmptyObjectPayload(incomingMessage(ctx, "move"));
+        assertThat(ctx.rawFragment()).doesNotContain("com.example.Session");
+    }
+
+    // Pins WEB-HANDLER-ASYNCAPI-6, WEB-HANDLER-ASYNCAPI-7, WEB-HANDLER-ASYNCAPI-9.
+    @Test
+    @DisplayName(
+            "every @OnMessage label without a DTO (no parameter, a client address, a group, the connection) "
+                    + "is a message of the channel and of the receive operation with an empty object payload")
+    void messagesWithoutADtoAreDocumented() {
+        KekropInterface filter = filterGroup();
+        KekropPlainClass moveMessage =
+                dto("com.example.MoveMessage", "direction", complexType(STRING_TYPE_QNAME));
+        KekropPlainClass socketClass =
+                socketClassOf(
+                        "com.example.GameSocket",
+                        "/game",
+                        onMessageMethod("onMove", "move", parameter("msg", moveMessage.getQName())),
+                        onMessageMethod("onBare", "bare"),
+                        onMessageMethod("onIp", "ip", clientIpParameter()),
+                        onMessageMethod("onGroup", "group", parameter("filter", filter.getQName())),
+                        onMessageMethod("onConnection", "connection", connectionIf(true)));
+        FakeContext ctx = new FakeContext(socketClass, filter, moveMessage);
+
+        SocketAsyncApiGenerator.generate(ctx);
+
+        Map<String, Object> fragment = ctx.singleFragmentJson();
+        Map<String, Object> channel =
+                asMap(asMap(fragment.get("channels")).get("com.example.GameSocket"));
+        assertThat(asMap(channel.get("messages")))
+                .containsKeys("in:move", "in:bare", "in:ip", "in:group", "in:connection");
+        Map<String, Object> receive =
+                asMap(asMap(fragment.get("operations")).get("com.example.GameSocket:receive"));
+        String prefix = "#/channels/com.example.GameSocket/messages/in:";
+        assertThat(refsOf(receive.get("messages")))
+                .containsExactly(
+                        prefix + "move",
+                        prefix + "bare",
+                        prefix + "ip",
+                        prefix + "group",
+                        prefix + "connection");
+        String moveSummary = (String) incomingMessage(ctx, "move").get("summary");
+        for (String label : List.of("bare", "ip", "group", "connection")) {
+            Map<String, Object> message = incomingMessage(ctx, label);
+            assertEmptyObjectPayload(message);
+            assertThat(message.get("name")).isEqualTo(label);
+            assertThat(message.get("summary"))
+                    .isEqualTo(moveSummary.replace("\"move\"", "\"" + label + "\""));
+        }
+    }
+
+    // Pins WEB-HANDLER-ASYNCAPI-6, WEB-HANDLER-ASYNCAPI-7.
+    @Test
+    @DisplayName(
+            "a socket whose every @OnMessage method has a DTO and no interceptor value keeps its fragment "
+                    + "byte for byte")
+    void aSocketWithADtoInEveryMessageAndNoInterceptorKeepsItsFragment() throws Exception {
+        KekropInterface filter = filterGroup();
+        KekropPlainClass moveMessage =
+                dto("com.example.MoveMessage", "direction", complexType(STRING_TYPE_QNAME));
+        KekropPlainClass socketClass =
+                socketClassOf(
+                        "com.example.GameSocket",
+                        "/game",
+                        onMessageMethod(
+                                "onMove",
+                                "move",
+                                clientIpParameter(),
+                                parameter("filter", filter.getQName()),
+                                parameter(
+                                        "connection",
+                                        "org.kekrop.web.core.server.KekropSocketConnection"),
+                                parameter("msg", moveMessage.getQName())));
+        FakeContext ctx = new FakeContext(socketClass, filter, moveMessage);
+
+        SocketAsyncApiGenerator.generate(ctx);
+
+        assertThat(ctx.rawFragment())
+                .isEqualTo(VariantsOpenApiTest.golden("socket-dto-asyncapi-fragment.json"));
+    }
+
+    // Pins WEB-HANDLER-ASYNCAPI-7.
+    @Test
+    @DisplayName(
+            "a label whose first recipient takes no DTO is documented with the DTO of the recipient that does")
+    void theDtoOfALaterRecipientDocumentsTheLabel() {
+        KekropPlainClass moveMessage =
+                dto("com.example.MoveMessage", "direction", complexType(STRING_TYPE_QNAME));
+        KekropPlainClass socketClass =
+                socketClassOf(
+                        "com.example.GameSocket",
+                        "/game",
+                        onMessageMethod("onBare", "move"),
+                        onMessageMethod(
+                                "onMove", "move", parameter("msg", moveMessage.getQName())));
+        FakeContext ctx = new FakeContext(socketClass, moveMessage);
+
+        SocketAsyncApiGenerator.generate(ctx);
+
+        assertThat(incomingMessage(ctx, "move").get("payload"))
+                .isEqualTo(Map.of("$ref", "#/components/schemas/com.example.MoveMessage"));
+    }
+
+    // Pins WEB-HANDLER-SOCKET-9.
+    @Test
+    @DisplayName("an interceptor value whose type is a path group adds no channel parameter")
+    void anInterceptorValueOfAGroupTypeAddsNoChannelParameter() {
+        KekropInterface room =
+                groupInterface(
+                        "com.example.Room",
+                        "org.kekrop.web.PathGroup",
+                        plainMethod("room", longType()));
+        KekropAnnotationClass marker = authMarker();
+        KekropMethodParameter value =
+                new KekropMethodParameterBuilder("room", complexType(room.getQName()))
+                        .withAnnotation(annotation(marker.getQName()))
+                        .build();
+        KekropPlainClass socketClass =
+                socketClassOf(
+                        "com.example.GameSocket",
+                        "/game",
+                        onMessageMethod("onMove", "move", value));
+        FakeContext ctx = new FakeContext(socketClass, marker, room);
+
+        SocketAsyncApiGenerator.generate(ctx);
+
+        Map<String, Object> channels = asMap(ctx.singleFragmentJson().get("channels"));
+        assertThat(asMap(channels.get("com.example.GameSocket"))).doesNotContainKey("parameters");
+    }
+
+    @NotNull
+    private static KekropAnnotationClass authMarker() {
+        return new KekropAnnotationClassBuilder("com.example.Auth")
+                .withAccessLevel(AccessLevel.PUBLIC)
+                .withAnnotation(
+                        new KekropAnnotationBuilder(complexType("org.kekrop.web.Intercepts"))
+                                .withParameter(
+                                        "value",
+                                        complexType("java.lang.Class"),
+                                        complexType("com.example.AuthInterceptor"))
+                                .build())
+                .build();
+    }
+
+    /**
+     * A socket with one {@code @OnMessage("move")} method that, optionally, takes an interceptor value of type
+     * {@code com.example.Session} and, after it, a message DTO.
+     */
+    @NotNull
+    private static FakeContext interceptorSocket(boolean withInterceptorValue, boolean withDto) {
+        KekropAnnotationClass marker = authMarker();
+        KekropPlainClass session =
+                dto("com.example.Session", "token", complexType(STRING_TYPE_QNAME));
+        KekropPlainClass moveMessage =
+                dto("com.example.MoveMessage", "direction", complexType(STRING_TYPE_QNAME));
+        List<KekropMethodParameter> parameters = new ArrayList<>();
+        if (withInterceptorValue) {
+            parameters.add(
+                    new KekropMethodParameterBuilder("session", complexType(session.getQName()))
+                            .withAnnotation(annotation(marker.getQName()))
+                            .build());
+        }
+        if (withDto) {
+            parameters.add(parameter("msg", moveMessage.getQName()));
+        }
+        KekropPlainClass socketClass =
+                socketClassOf(
+                        "com.example.GameSocket",
+                        "/game",
+                        onMessageMethod(
+                                "onMove",
+                                "move",
+                                parameters.toArray(KekropMethodParameter[]::new)));
+        return new FakeContext(socketClass, marker, session, moveMessage);
+    }
+
+    @NotNull
+    private static KekropInterface filterGroup() {
+        return groupInterface(
+                "com.example.Filter", "org.kekrop.web.QueryGroup", plainMethod("page", longType()));
+    }
+
+    @NotNull
+    private static KekropMethodParameter clientIpParameter() {
+        return new KekropMethodParameterBuilder("ip", complexType(STRING_TYPE_QNAME))
+                .withAnnotation(annotation("org.kekrop.web.ClientIp"))
+                .build();
+    }
+
+    @NotNull
+    private static KekropPlainMethod onMessageMethod(
+            @NotNull String name,
+            @NotNull String label,
+            @NotNull KekropMethodParameter... parameters) {
+        return staticMethod(name, voidType(), parameters).withAnnotation(onMessage(label)).build();
+    }
+
+    @NotNull
+    private static KekropMethodParameter parameter(
+            @NotNull String name, @NotNull String typeQName) {
+        return new KekropMethodParameterBuilder(name, complexType(typeQName)).build();
+    }
+
+    @NotNull
+    private static Map<String, Object> incomingMessage(
+            @NotNull FakeContext ctx, @NotNull String label) {
+        Map<String, Object> components = asMap(ctx.singleFragmentJson().get("components"));
+        Map<String, Object> messages = asMap(components.get("messages"));
+        assertThat(messages).containsKey("in:" + label);
+        return asMap(messages.get("in:" + label));
+    }
+
+    private static void assertEmptyObjectPayload(@NotNull Map<String, Object> message) {
+        Map<String, Object> payload = asMap(message.get("payload"));
+        assertThat(payload)
+                .containsEntry("type", "object")
+                .doesNotContainKeys("$ref", "properties");
     }
 
     @NotNull

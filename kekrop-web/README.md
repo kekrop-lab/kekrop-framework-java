@@ -497,6 +497,54 @@ user: see [Interceptors](REFERENCE.md#interceptors).
 | `@ToSender` | The return value goes to the connection that caused the event. | method | `@ToSender` |
 | `@ToAddress` | The return value goes to every connection open on the same `@Socket` path. | method | `@ToAddress` |
 
+An `@OnOpen`, `@OnMessage` or `@OnClose` method may also take its own connection, a
+`KekropSocketConnection` parameter, with no annotation and at any position. Keep it to send to the client or to close
+it later, from any thread:
+
+```java
+@Socket("/feed")
+public final class FeedSocket {
+
+    private static final Set<KekropSocketConnection> OPEN = ConcurrentHashMap.newKeySet();
+
+    @OnOpen
+    public static void opened(KekropSocketConnection connection) {
+        OPEN.add(connection);
+    }
+
+    @OnClose
+    public static void closed(KekropSocketConnection connection) {
+        OPEN.remove(connection);                                  // or the set grows for ever
+    }
+
+    public static void disconnectAll() {                          // call it from a route, a timer, ...
+        OPEN.forEach(connection -> connection.close(4001, "Please reconnect"));
+    }
+}
+```
+
+**Remove the connection in `@OnClose`.** Kekrop does not know your collection: without the removal it grows for ever.
+The close code is `1000` or your own from `3000` to `4999`. Closing one user's connections from an HTTP route:
+[WebSockets](REFERENCE.md#websockets).
+
+**Keep-alive.** Off by default. `pingIntervalSeconds` above `0` makes the server ping every connection of the socket
+and close one that stops answering:
+
+```java
+@Socket(value = "/live", pingIntervalSeconds = 20)
+public final class LiveSocket {
+
+    @OnClose
+    public static void closed(KekropSocketConnection connection) {
+        // also runs when the server gave up on a silent client
+    }
+}
+```
+
+A browser answers a ping by itself, with no code in the page. You need this behind a reverse proxy: the server's
+writes to the proxy succeed although the client is gone, so without a ping it may never notice. Waiting time, close
+code and the idle timeout: [Keep-alive](REFERENCE.md#keep-alive).
+
 ### Documentation
 
 | Annotation | What it does | Where | Example |

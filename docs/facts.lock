@@ -4747,7 +4747,7 @@
     "DATABASE-E2E-CI-4": {
       "depends": {
         "INFRA-GITLAB-17": "27216d9c7b3749a5",
-        "INFRA-GITLAB-21": "99ef8e046554c725"
+        "INFRA-GITLAB-21": "1a05b512090e00f3"
       },
       "fingerprint": "ef453a6d363ea129",
       "kind": "info"
@@ -12366,7 +12366,7 @@
       "depends": {
         "FRAMEWORK-LOGGING-1": "f386bafc3322120b"
       },
-      "fingerprint": "eaf26c7ea3abf8f3",
+      "fingerprint": "5cdc31437c696c79",
       "kind": "info"
     },
     "FRAMEWORK-LOGGING-3": {
@@ -12381,7 +12381,7 @@
     },
     "FRAMEWORK-LOGGING-4": {
       "depends": {
-        "FRAMEWORK-LOGGING-2": "eaf26c7ea3abf8f3",
+        "FRAMEWORK-LOGGING-2": "5cdc31437c696c79",
         "LOGGER-STRUCTURE-2": "3b5f3db636a01d1b",
         "LOGGER-STRUCTURE-3": "4b422808e951c631"
       },
@@ -12390,14 +12390,14 @@
     },
     "FRAMEWORK-LOGGING-5": {
       "depends": {
-        "FRAMEWORK-LOGGING-2": "eaf26c7ea3abf8f3"
+        "FRAMEWORK-LOGGING-2": "5cdc31437c696c79"
       },
       "fingerprint": "09fcc5231e4345fa",
       "kind": "info"
     },
     "FRAMEWORK-LOGGING-6": {
       "depends": {
-        "FRAMEWORK-LOGGING-2": "eaf26c7ea3abf8f3",
+        "FRAMEWORK-LOGGING-2": "5cdc31437c696c79",
         "FRAMEWORK-LOGGING-4": "bcb6940090f97287",
         "FRAMEWORK-LOGGING-5": "09fcc5231e4345fa"
       },
@@ -12925,7 +12925,7 @@
     },
     "INFRA-BUILD-9": {
       "depends": {
-        "INFRA-GITLAB-6": "4e58be9927c85ed1"
+        "INFRA-GITLAB-6": "a41dc98f5d1671c6"
       },
       "fingerprint": "704080e1458c2c63",
       "kind": "info"
@@ -13119,7 +13119,7 @@
     },
     "INFRA-GITLAB-13": {
       "depends": {
-        "INFRA-GITLAB-21": "99ef8e046554c725"
+        "INFRA-GITLAB-21": "1a05b512090e00f3"
       },
       "fingerprint": "9458c1e9ba69970c",
       "kind": "info"
@@ -13152,14 +13152,14 @@
     "INFRA-GITLAB-17": {
       "depends": {
         "INFRA-GITLAB-16": "7274ac37b8d4ce56",
-        "INFRA-GITLAB-21": "99ef8e046554c725"
+        "INFRA-GITLAB-21": "1a05b512090e00f3"
       },
       "fingerprint": "27216d9c7b3749a5",
       "kind": "info"
     },
     "INFRA-GITLAB-18": {
       "depends": {},
-      "fingerprint": "070cb52bc87e3e8c",
+      "fingerprint": "ed2911765b30ba41",
       "kind": "info"
     },
     "INFRA-GITLAB-19": {
@@ -13167,7 +13167,7 @@
         "INFRA-GITLAB-15": "7cc7a08009799f7e",
         "INFRA-GITLAB-16": "7274ac37b8d4ce56",
         "INFRA-GITLAB-17": "27216d9c7b3749a5",
-        "INFRA-GITLAB-21": "99ef8e046554c725",
+        "INFRA-GITLAB-21": "1a05b512090e00f3",
         "INFRA-GITLAB-23": "bc846c5c259883a4"
       },
       "fingerprint": "5f1191ba124e3e94",
@@ -13183,7 +13183,7 @@
     "INFRA-GITLAB-20": {
       "depends": {
         "INFRA-GITLAB-16": "7274ac37b8d4ce56",
-        "INFRA-GITLAB-18": "070cb52bc87e3e8c",
+        "INFRA-GITLAB-18": "ed2911765b30ba41",
         "INFRA-QODANA-16": "0d7f1c40725536ff"
       },
       "fingerprint": "69e65bb84f8a5054",
@@ -13193,12 +13193,12 @@
       "depends": {
         "INFRA-GITLAB-16": "7274ac37b8d4ce56"
       },
-      "fingerprint": "99ef8e046554c725",
+      "fingerprint": "1a05b512090e00f3",
       "kind": "info"
     },
     "INFRA-GITLAB-22": {
       "depends": {
-        "INFRA-GITLAB-21": "99ef8e046554c725",
+        "INFRA-GITLAB-21": "1a05b512090e00f3",
         "INFRA-GITLAB-4": "d4b3abaa5dc388bc",
         "INFRA-GITLAB-5": "5b86b9720a705bbc"
       },
@@ -13208,6 +13208,13 @@
     "INFRA-GITLAB-23": {
       "depends": {},
       "fingerprint": "bc846c5c259883a4",
+      "kind": "info"
+    },
+    "INFRA-GITLAB-24": {
+      "depends": {
+        "INFRA-GITLAB-13": "9458c1e9ba69970c"
+      },
+      "fingerprint": "300898caad3c47d2",
       "kind": "info"
     },
     "INFRA-GITLAB-3": {
@@ -13235,13 +13242,14 @@
     "INFRA-GITLAB-6": {
       "depends": {
         "INFRA-DEPCHECK-2": "a7c446766431c46b",
+        "INFRA-GITLAB-21": "1a05b512090e00f3",
         "INFRA-QODANA-10": "6196eb399aee9db8",
         "INFRA-QODANA-11": "eac7befc4296ad4d",
         "INFRA-QODANA-3": "e2d4f1646f17b5cf",
         "INFRA-QODANA-8": "87f1a1ca1f08522f",
         "INFRA-QODANA-9": "7558b7f7fe0ade81"
       },
-      "fingerprint": "4e58be9927c85ed1",
+      "fingerprint": "a41dc98f5d1671c6",
       "kind": "info"
     },
     "INFRA-GITLAB-7": {
@@ -15786,7 +15794,7 @@
         "INFRA-GITLAB-16": "7274ac37b8d4ce56",
         "INFRA-GITLAB-17": "27216d9c7b3749a5",
         "INFRA-GITLAB-19": "5f1191ba124e3e94",
-        "INFRA-GITLAB-21": "99ef8e046554c725",
+        "INFRA-GITLAB-21": "1a05b512090e00f3",
         "MAIL-E2E-CI-2": "6e8e6369e5be624a"
       },
       "fingerprint": "ed72ee61c5ed0e1a",
@@ -19651,7 +19659,7 @@
     "SCHEDULER-E2E-CI-2": {
       "depends": {
         "INFRA-GITLAB-16": "7274ac37b8d4ce56",
-        "INFRA-GITLAB-21": "99ef8e046554c725",
+        "INFRA-GITLAB-21": "1a05b512090e00f3",
         "SCHEDULER-E2E-CI-1": "7afff9eca76fc539"
       },
       "fingerprint": "81096ad8c04ef85b",
@@ -19660,7 +19668,7 @@
     "SCHEDULER-E2E-CI-3": {
       "depends": {
         "INFRA-GITLAB-17": "27216d9c7b3749a5",
-        "INFRA-GITLAB-21": "99ef8e046554c725",
+        "INFRA-GITLAB-21": "1a05b512090e00f3",
         "SCHEDULER-E2E-CI-2": "81096ad8c04ef85b"
       },
       "fingerprint": "01fa4c1e2e555465",
@@ -21218,6 +21226,143 @@
       "fingerprint": "ae300d470a372c78",
       "kind": "info"
     },
+    "WEB-CORE-KEEPALIVE-1": {
+      "depends": {},
+      "fingerprint": "e7d4720d67196ac3",
+      "kind": "req"
+    },
+    "WEB-CORE-KEEPALIVE-10": {
+      "depends": {
+        "WEB-CORE-SERVER-8": "6b7d9b26de6e16ea",
+        "WEB-CORE-SOCKET-4": "a20cc36b4dd2df4c"
+      },
+      "fingerprint": "f10751423920032f",
+      "kind": "req"
+    },
+    "WEB-CORE-KEEPALIVE-11": {
+      "depends": {
+        "WEB-CORE-KEEPALIVE-1": "e7d4720d67196ac3"
+      },
+      "fingerprint": "9db8568724e22a98",
+      "kind": "req"
+    },
+    "WEB-CORE-KEEPALIVE-12": {
+      "depends": {
+        "WEB-CORE-KEEPALIVE-3": "373af0d4076e8d6c"
+      },
+      "fingerprint": "e94ea0b2b7807af3",
+      "kind": "req"
+    },
+    "WEB-CORE-KEEPALIVE-13": {
+      "depends": {
+        "WEB-CORE-KEEPALIVE-3": "373af0d4076e8d6c",
+        "WEB-CORE-METRICS-6": "452c310acc4bc4d3"
+      },
+      "fingerprint": "29c8e7e5df7fdf96",
+      "kind": "req"
+    },
+    "WEB-CORE-KEEPALIVE-14": {
+      "depends": {
+        "WEB-CORE-KEEPALIVE-3": "373af0d4076e8d6c",
+        "WEB-CORE-SOCKET-18": "0f8c91b0d0eba0a0",
+        "WEB-CORE-SOCKET-25": "e26620401a356469"
+      },
+      "fingerprint": "b21b2e56de1fba40",
+      "kind": "req"
+    },
+    "WEB-CORE-KEEPALIVE-15": {
+      "depends": {
+        "WEB-CORE-KEEPALIVE-3": "373af0d4076e8d6c"
+      },
+      "fingerprint": "b80ba2a7aed2b210",
+      "kind": "req"
+    },
+    "WEB-CORE-KEEPALIVE-16": {
+      "depends": {
+        "WEB-CORE-KEEPALIVE-3": "373af0d4076e8d6c",
+        "WEB-CORE-SERVER-11": "af7d7e81b51abb93"
+      },
+      "fingerprint": "9c732d5d83182acf",
+      "kind": "req"
+    },
+    "WEB-CORE-KEEPALIVE-17": {
+      "depends": {
+        "WEB-CORE-KEEPALIVE-3": "373af0d4076e8d6c"
+      },
+      "fingerprint": "b54d75d6faa0e1ea",
+      "kind": "req"
+    },
+    "WEB-CORE-KEEPALIVE-18": {
+      "depends": {
+        "WEB-CORE-KEEPALIVE-1": "e7d4720d67196ac3",
+        "WEB-CORE-SOCKET-2": "7dca9aeb5d0972bb"
+      },
+      "fingerprint": "46e251adc7bb8d8d",
+      "kind": "req"
+    },
+    "WEB-CORE-KEEPALIVE-2": {
+      "depends": {
+        "WEB-CORE-KEEPALIVE-1": "e7d4720d67196ac3",
+        "WEB-CORE-SOCKET-18": "0f8c91b0d0eba0a0"
+      },
+      "fingerprint": "ac793badf3169b52",
+      "kind": "req"
+    },
+    "WEB-CORE-KEEPALIVE-3": {
+      "depends": {
+        "WEB-CORE-KEEPALIVE-1": "e7d4720d67196ac3"
+      },
+      "fingerprint": "373af0d4076e8d6c",
+      "kind": "req"
+    },
+    "WEB-CORE-KEEPALIVE-4": {
+      "depends": {
+        "WEB-CORE-KEEPALIVE-3": "373af0d4076e8d6c"
+      },
+      "fingerprint": "c652c9e08014c4fb",
+      "kind": "req"
+    },
+    "WEB-CORE-KEEPALIVE-5": {
+      "depends": {
+        "WEB-CORE-KEEPALIVE-4": "c652c9e08014c4fb"
+      },
+      "fingerprint": "6db386ca1874f634",
+      "kind": "req"
+    },
+    "WEB-CORE-KEEPALIVE-6": {
+      "depends": {
+        "WEB-CORE-KEEPALIVE-4": "c652c9e08014c4fb",
+        "WEB-CORE-SOCKET-18": "0f8c91b0d0eba0a0",
+        "WEB-CORE-SOCKET-22": "6c5bc3e6e0802b46",
+        "WEB-CORE-SOCKET-25": "e26620401a356469",
+        "WEB-CORE-SOCKET-26": "3c65838e832986f1"
+      },
+      "fingerprint": "d3f42e49eb9ca062",
+      "kind": "req"
+    },
+    "WEB-CORE-KEEPALIVE-7": {
+      "depends": {
+        "WEB-CORE-KEEPALIVE-6": "d3f42e49eb9ca062"
+      },
+      "fingerprint": "d5fe9d8cdbc1c1ee",
+      "kind": "req"
+    },
+    "WEB-CORE-KEEPALIVE-8": {
+      "depends": {
+        "WEB-CORE-KEEPALIVE-6": "d3f42e49eb9ca062"
+      },
+      "fingerprint": "27623c329421d33c",
+      "kind": "req"
+    },
+    "WEB-CORE-KEEPALIVE-9": {
+      "depends": {
+        "WEB-CORE-KEEPALIVE-6": "d3f42e49eb9ca062",
+        "WEB-CORE-KEEPALIVE-8": "27623c329421d33c",
+        "WEB-CORE-SERVER-8": "6b7d9b26de6e16ea"
+      },
+      "fingerprint": "b72ded88153f024f",
+      "kind": "req"
+    },
     "WEB-CORE-LIFECYCLE-1": {
       "depends": {
         "LIFECYCLE-MODULE-1": "a233c50849b1b775"
@@ -21348,8 +21493,11 @@
       "kind": "req"
     },
     "WEB-CORE-METRICS-6": {
-      "depends": {},
-      "fingerprint": "31cb0079296280fd",
+      "depends": {
+        "WEB-CORE-SOCKET-21": "8d5c2bf7efd05083",
+        "WEB-CORE-SOCKET-23": "84c0506ebe25f7b1"
+      },
+      "fingerprint": "452c310acc4bc4d3",
       "kind": "req"
     },
     "WEB-CORE-METRICS-7": {
@@ -21826,7 +21974,7 @@
     },
     "WEB-CORE-REQUEST-2": {
       "depends": {
-        "WEB-CORE-SOCKET-7": "7dee855b7bec4687"
+        "WEB-CORE-SOCKET-7": "a783658713072e54"
       },
       "fingerprint": "6eeefe332f896562",
       "kind": "info"
@@ -22053,9 +22201,10 @@
     "WEB-CORE-SOCKET-12": {
       "depends": {
         "WEB-CORE-DISPATCH-5": "21a6f33d438ace52",
+        "WEB-CORE-KEEPALIVE-18": "46e251adc7bb8d8d",
         "WEB-CORE-SOCKET-2": "7dca9aeb5d0972bb"
       },
-      "fingerprint": "7a4294575681df12",
+      "fingerprint": "5c2c25d3d3afe4ae",
       "kind": "info"
     },
     "WEB-CORE-SOCKET-13": {
@@ -22072,17 +22221,28 @@
     },
     "WEB-CORE-SOCKET-15": {
       "depends": {
-        "WEB-CORE-SOCKET-7": "7dee855b7bec4687"
+        "WEB-CORE-SOCKET-7": "a783658713072e54"
       },
       "fingerprint": "59ee60330ccdfd72",
       "kind": "req"
     },
     "WEB-CORE-SOCKET-17": {
       "depends": {
-        "WEB-CORE-SERVER-8": "6b7d9b26de6e16ea",
-        "WEB-CORE-SOCKET-3": "3c507fd7647007f2"
+        "WEB-CORE-SOCKET-3": "0219d369b38ea88c"
       },
-      "fingerprint": "f79984fe76adc551",
+      "fingerprint": "ae6028649e2b8b32",
+      "kind": "req"
+    },
+    "WEB-CORE-SOCKET-18": {
+      "depends": {},
+      "fingerprint": "0f8c91b0d0eba0a0",
+      "kind": "req"
+    },
+    "WEB-CORE-SOCKET-19": {
+      "depends": {
+        "WEB-CORE-SOCKET-18": "0f8c91b0d0eba0a0"
+      },
+      "fingerprint": "1770483dfca19e99",
       "kind": "req"
     },
     "WEB-CORE-SOCKET-2": {
@@ -22093,14 +22253,86 @@
       "fingerprint": "7dca9aeb5d0972bb",
       "kind": "req"
     },
+    "WEB-CORE-SOCKET-20": {
+      "depends": {
+        "WEB-CORE-SOCKET-18": "0f8c91b0d0eba0a0",
+        "WEB-CORE-SOCKET-25": "e26620401a356469"
+      },
+      "fingerprint": "a755af86e567adfe",
+      "kind": "req"
+    },
+    "WEB-CORE-SOCKET-21": {
+      "depends": {
+        "WEB-CORE-SOCKET-18": "0f8c91b0d0eba0a0"
+      },
+      "fingerprint": "8d5c2bf7efd05083",
+      "kind": "req"
+    },
+    "WEB-CORE-SOCKET-22": {
+      "depends": {
+        "WEB-CORE-SOCKET-18": "0f8c91b0d0eba0a0",
+        "WEB-CORE-SOCKET-6": "d7e03d807c960733"
+      },
+      "fingerprint": "6c5bc3e6e0802b46",
+      "kind": "req"
+    },
+    "WEB-CORE-SOCKET-23": {
+      "depends": {
+        "WEB-CORE-SOCKET-18": "0f8c91b0d0eba0a0"
+      },
+      "fingerprint": "84c0506ebe25f7b1",
+      "kind": "req"
+    },
+    "WEB-CORE-SOCKET-24": {
+      "depends": {
+        "WEB-CORE-SOCKET-18": "0f8c91b0d0eba0a0"
+      },
+      "fingerprint": "33c783b0c5282446",
+      "kind": "req"
+    },
+    "WEB-CORE-SOCKET-25": {
+      "depends": {
+        "WEB-CORE-SOCKET-18": "0f8c91b0d0eba0a0"
+      },
+      "fingerprint": "e26620401a356469",
+      "kind": "req"
+    },
+    "WEB-CORE-SOCKET-26": {
+      "depends": {
+        "WEB-CORE-SOCKET-18": "0f8c91b0d0eba0a0",
+        "WEB-CORE-SOCKET-25": "e26620401a356469",
+        "WEB-CORE-SOCKET-4": "a20cc36b4dd2df4c"
+      },
+      "fingerprint": "3c65838e832986f1",
+      "kind": "req"
+    },
+    "WEB-CORE-SOCKET-27": {
+      "depends": {
+        "WEB-CORE-SOCKET-18": "0f8c91b0d0eba0a0"
+      },
+      "fingerprint": "ef62d94d05d66cb6",
+      "kind": "req"
+    },
+    "WEB-CORE-SOCKET-28": {
+      "depends": {
+        "WEB-CORE-SERVER-11": "af7d7e81b51abb93",
+        "WEB-CORE-SOCKET-25": "e26620401a356469"
+      },
+      "fingerprint": "d3a7d7b728e5d74e",
+      "kind": "req"
+    },
     "WEB-CORE-SOCKET-3": {
-      "depends": {},
-      "fingerprint": "3c507fd7647007f2",
+      "depends": {
+        "WEB-CORE-SOCKET-24": "33c783b0c5282446"
+      },
+      "fingerprint": "0219d369b38ea88c",
       "kind": "req"
     },
     "WEB-CORE-SOCKET-4": {
-      "depends": {},
-      "fingerprint": "c12deebc74a226c3",
+      "depends": {
+        "WEB-CORE-SOCKET-22": "6c5bc3e6e0802b46"
+      },
+      "fingerprint": "a20cc36b4dd2df4c",
       "kind": "req"
     },
     "WEB-CORE-SOCKET-5": {
@@ -22114,8 +22346,11 @@
       "kind": "req"
     },
     "WEB-CORE-SOCKET-7": {
-      "depends": {},
-      "fingerprint": "7dee855b7bec4687",
+      "depends": {
+        "WEB-CORE-SOCKET-18": "0f8c91b0d0eba0a0",
+        "WEB-CORE-SOCKET-21": "8d5c2bf7efd05083"
+      },
+      "fingerprint": "a783658713072e54",
       "kind": "req"
     },
     "WEB-CORE-SOCKET-9": {
@@ -22537,7 +22772,7 @@
     },
     "WEB-E2E-MECHANISM-6": {
       "depends": {
-        "INFRA-GITLAB-21": "99ef8e046554c725",
+        "INFRA-GITLAB-21": "1a05b512090e00f3",
         "WEB-E2E-MECHANISM-5": "21fbc150e9d52480"
       },
       "fingerprint": "033859aa1c088c70",
@@ -22650,7 +22885,7 @@
         "WEB-CORE-METRICS-2": "1bc61cecccf7c809",
         "WEB-CORE-METRICS-3": "7c5d2b6c8fcc5f43",
         "WEB-CORE-METRICS-4": "289a82937ae72e0d",
-        "WEB-CORE-METRICS-6": "31cb0079296280fd",
+        "WEB-CORE-METRICS-6": "452c310acc4bc4d3",
         "WEB-CORE-METRICS-7": "880f0086a197cbab"
       },
       "fingerprint": "2004402636e57fc9",
@@ -22834,7 +23069,7 @@
         "WEB-HANDLER-CONNECT-7": "e4b9d368394c760e",
         "WEB-HANDLER-SOCKET-5": "face796e58fe5e31",
         "WEB-HANDLER-SOCKET-7": "f019acf3defc5548",
-        "WEB-HANDLER-SOCKET-8": "3dd63e09dd5d4478"
+        "WEB-HANDLER-SOCKET-8": "6231cfe3a98772e8"
       },
       "fingerprint": "7ed5c746dcf3d5b1",
       "kind": "req"
@@ -23498,7 +23733,7 @@
       "depends": {
         "WEB-HANDLER-BODYTYPES-3": "93ac9e077ac4f257",
         "WEB-HANDLER-BODYVALIDATION-7": "36ea236a651cc3c1",
-        "WEB-HANDLER-SOCKET-9": "725a4ae461272956"
+        "WEB-HANDLER-SOCKET-9": "b3dabb0ae72e116c"
       },
       "fingerprint": "93f97c8335a18f60",
       "kind": "req"
@@ -23661,7 +23896,7 @@
         "WEB-HANDLER-MULTIPART-7": "7e48e26a0d650155",
         "WEB-HANDLER-SOCKET-13": "34fa9ca482eab946",
         "WEB-HANDLER-SOCKET-14": "08067fa6545b85dd",
-        "WEB-HANDLER-SOCKET-9": "725a4ae461272956"
+        "WEB-HANDLER-SOCKET-9": "b3dabb0ae72e116c"
       },
       "fingerprint": "716c2087c4ee2beb",
       "kind": "req"
@@ -23852,7 +24087,7 @@
     "WEB-HANDLER-CONNECT-7": {
       "depends": {
         "WEB-HANDLER-CONNECT-2": "f81c315a59eabaa3",
-        "WEB-HANDLER-SOCKET-8": "3dd63e09dd5d4478"
+        "WEB-HANDLER-SOCKET-8": "6231cfe3a98772e8"
       },
       "fingerprint": "e4b9d368394c760e",
       "kind": "req"
@@ -25855,9 +26090,9 @@
         "WEB-HANDLER-ROUTETABLE-5": "04354dd9f55562e0",
         "WEB-HANDLER-ROUTETABLE-6": "2aea7ca3b57c5a3e",
         "WEB-HANDLER-SOCKET-1": "0eacf70a02805b8b",
-        "WEB-SOCKET-12": "476a3de6109dbb95"
+        "WEB-SOCKET-12": "b33a557968c47c0f"
       },
-      "fingerprint": "5c3576dbcf16285a",
+      "fingerprint": "e93bded409edacdd",
       "kind": "req"
     },
     "WEB-HANDLER-SOCKET-13": {
@@ -25867,7 +26102,7 @@
         "WEB-HANDLER-BODYVALIDATION-8": "74b85be7b8377cd3",
         "WEB-HANDLER-BODYVALIDATION-9": "8a4bc0eeb0049d0d",
         "WEB-HANDLER-SOCKET-3": "6232a49537d167b6",
-        "WEB-HANDLER-SOCKET-9": "725a4ae461272956"
+        "WEB-HANDLER-SOCKET-9": "b3dabb0ae72e116c"
       },
       "fingerprint": "34fa9ca482eab946",
       "kind": "req"
@@ -25879,6 +26114,101 @@
         "WEB-HANDLER-SOCKET-5": "face796e58fe5e31"
       },
       "fingerprint": "08067fa6545b85dd",
+      "kind": "req"
+    },
+    "WEB-HANDLER-SOCKET-15": {
+      "depends": {
+        "WEB-HANDLER-SOCKET-13": "34fa9ca482eab946",
+        "WEB-HANDLER-SOCKET-9": "b3dabb0ae72e116c",
+        "WEB-SOCKET-15": "9a2dd1d625f6364c"
+      },
+      "fingerprint": "cb6d904abb0a1372",
+      "kind": "req"
+    },
+    "WEB-HANDLER-SOCKET-16": {
+      "depends": {
+        "WEB-HANDLER-ASYNCAPI-1": "a459823e3fba8b35",
+        "WEB-SOCKET-15": "9a2dd1d625f6364c"
+      },
+      "fingerprint": "03e1a84202dbc202",
+      "kind": "req"
+    },
+    "WEB-HANDLER-SOCKET-17": {
+      "depends": {
+        "WEB-HANDLER-BINDING-1": "ffc0c5c4ce19bd9a"
+      },
+      "fingerprint": "3e1c1a0e11310cbd",
+      "kind": "req"
+    },
+    "WEB-HANDLER-SOCKET-18": {
+      "depends": {
+        "WEB-HANDLER-CONNECT-6": "b44dd28894f45e0a"
+      },
+      "fingerprint": "9abe3920b6331ab3",
+      "kind": "req"
+    },
+    "WEB-HANDLER-SOCKET-19": {
+      "depends": {
+        "WEB-HANDLER-SOCKET-9": "b3dabb0ae72e116c"
+      },
+      "fingerprint": "8c372a28bf2bac7d",
+      "kind": "req"
+    },
+    "WEB-HANDLER-SOCKET-20": {
+      "depends": {
+        "WEB-CORE-KEEPALIVE-1": "e7d4720d67196ac3",
+        "WEB-HANDLER-SOCKET-1": "0eacf70a02805b8b",
+        "WEB-SOCKET-23": "7cf664df8973d692"
+      },
+      "fingerprint": "ff67f72a563e6a95",
+      "kind": "req"
+    },
+    "WEB-HANDLER-SOCKET-21": {
+      "depends": {
+        "WEB-CORE-KEEPALIVE-11": "9db8568724e22a98",
+        "WEB-HANDLER-SOCKET-20": "ff67f72a563e6a95",
+        "WEB-SOCKET-23": "7cf664df8973d692"
+      },
+      "fingerprint": "5bb63d50de52691f",
+      "kind": "req"
+    },
+    "WEB-HANDLER-SOCKET-22": {
+      "depends": {
+        "WEB-SOCKET-23": "7cf664df8973d692"
+      },
+      "fingerprint": "0d3fa5a1e88ba907",
+      "kind": "req"
+    },
+    "WEB-HANDLER-SOCKET-23": {
+      "depends": {
+        "WEB-CORE-KEEPALIVE-2": "ac793badf3169b52",
+        "WEB-SOCKET-23": "7cf664df8973d692"
+      },
+      "fingerprint": "194898c9144fc76b",
+      "kind": "req"
+    },
+    "WEB-HANDLER-SOCKET-24": {
+      "depends": {
+        "WEB-CORE-KEEPALIVE-2": "ac793badf3169b52",
+        "WEB-SOCKET-23": "7cf664df8973d692"
+      },
+      "fingerprint": "bc1ff03fc905e393",
+      "kind": "req"
+    },
+    "WEB-HANDLER-SOCKET-25": {
+      "depends": {
+        "WEB-HANDLER-SOCKET-21": "5bb63d50de52691f",
+        "WEB-SOCKET-23": "7cf664df8973d692"
+      },
+      "fingerprint": "9e7c8b61cc5625e4",
+      "kind": "req"
+    },
+    "WEB-HANDLER-SOCKET-26": {
+      "depends": {
+        "WEB-HANDLER-ASYNCAPI-1": "a459823e3fba8b35",
+        "WEB-SOCKET-23": "7cf664df8973d692"
+      },
+      "fingerprint": "0e134af3169de32c",
       "kind": "req"
     },
     "WEB-HANDLER-SOCKET-3": {
@@ -25915,16 +26245,18 @@
     "WEB-HANDLER-SOCKET-8": {
       "depends": {
         "WEB-HANDLER-BINDING-4": "c6dc2d4ea3d5680a",
-        "WEB-HANDLER-SOCKET-1": "0eacf70a02805b8b"
+        "WEB-HANDLER-SOCKET-1": "0eacf70a02805b8b",
+        "WEB-SOCKET-15": "9a2dd1d625f6364c"
       },
-      "fingerprint": "3dd63e09dd5d4478",
+      "fingerprint": "6231cfe3a98772e8",
       "kind": "req"
     },
     "WEB-HANDLER-SOCKET-9": {
       "depends": {
-        "WEB-HANDLER-SOCKET-8": "3dd63e09dd5d4478"
+        "WEB-HANDLER-SOCKET-8": "6231cfe3a98772e8",
+        "WEB-SOCKET-15": "9a2dd1d625f6364c"
       },
-      "fingerprint": "725a4ae461272956",
+      "fingerprint": "b3dabb0ae72e116c",
       "kind": "req"
     },
     "WEB-HANDLER-STRICTBODY-1": {
@@ -26093,7 +26425,7 @@
     "WEB-HANDLER-VARIANTS-11": {
       "depends": {
         "WEB-HANDLER-ASYNCAPI-9": "d8e04922aae9a894",
-        "WEB-HANDLER-SOCKET-9": "725a4ae461272956",
+        "WEB-HANDLER-SOCKET-9": "b3dabb0ae72e116c",
         "WEB-HANDLER-VARIANTS-8": "71fea00fc3b64813",
         "WEB-HANDLER-VARIANTS-9": "5cd8fe8f557bfa6e"
       },
@@ -27077,26 +27409,31 @@
     },
     "WEB-SOCKET-1": {
       "depends": {},
-      "fingerprint": "7a817c45622f94c8",
+      "fingerprint": "b8189a9c22181b32",
       "kind": "req"
     },
     "WEB-SOCKET-11": {
-      "depends": {},
-      "fingerprint": "7e90c37b9c7fd4ae",
+      "depends": {
+        "WEB-CORE-SOCKET-13": "dd3d286c8bae363f",
+        "WEB-SOCKET-15": "9a2dd1d625f6364c"
+      },
+      "fingerprint": "299d835671dcb024",
       "kind": "info"
     },
     "WEB-SOCKET-12": {
       "depends": {
-        "WEB-CORE-SOCKET-7": "7dee855b7bec4687"
+        "WEB-CORE-SOCKET-7": "a783658713072e54",
+        "WEB-SOCKET-22": "98a24598a1e95d77"
       },
-      "fingerprint": "476a3de6109dbb95",
+      "fingerprint": "b33a557968c47c0f",
       "kind": "info"
     },
     "WEB-SOCKET-13": {
       "depends": {
-        "WEB-CORE-SERVER-5": "bb9a5fd968bef524"
+        "WEB-CORE-SERVER-5": "bb9a5fd968bef524",
+        "WEB-SOCKET-17": "5bcd53a298a6eb7c"
       },
-      "fingerprint": "d330e4f98d56eb32",
+      "fingerprint": "e78b4759a38b0e92",
       "kind": "info"
     },
     "WEB-SOCKET-14": {
@@ -27104,9 +27441,87 @@
       "fingerprint": "3e05c0e0170aaaa0",
       "kind": "info"
     },
+    "WEB-SOCKET-15": {
+      "depends": {},
+      "fingerprint": "9a2dd1d625f6364c",
+      "kind": "req"
+    },
+    "WEB-SOCKET-16": {
+      "depends": {
+        "WEB-SOCKET-15": "9a2dd1d625f6364c"
+      },
+      "fingerprint": "fb0e09bb906062f2",
+      "kind": "req"
+    },
+    "WEB-SOCKET-17": {
+      "depends": {
+        "WEB-CORE-SOCKET-19": "1770483dfca19e99",
+        "WEB-SOCKET-15": "9a2dd1d625f6364c"
+      },
+      "fingerprint": "5bcd53a298a6eb7c",
+      "kind": "req"
+    },
+    "WEB-SOCKET-18": {
+      "depends": {
+        "WEB-SOCKET-15": "9a2dd1d625f6364c",
+        "WEB-SOCKET-8": "2d099e78130b70be"
+      },
+      "fingerprint": "33a5c9ef5c67414d",
+      "kind": "req"
+    },
+    "WEB-SOCKET-19": {
+      "depends": {
+        "WEB-CORE-SOCKET-21": "8d5c2bf7efd05083",
+        "WEB-CORE-SOCKET-22": "6c5bc3e6e0802b46",
+        "WEB-SOCKET-15": "9a2dd1d625f6364c"
+      },
+      "fingerprint": "6a77260400b56520",
+      "kind": "req"
+    },
     "WEB-SOCKET-2": {
       "depends": {},
       "fingerprint": "3b9e009083c6e776",
+      "kind": "req"
+    },
+    "WEB-SOCKET-20": {
+      "depends": {
+        "WEB-CORE-SOCKET-27": "ef62d94d05d66cb6",
+        "WEB-SOCKET-15": "9a2dd1d625f6364c"
+      },
+      "fingerprint": "f0e5e4c58068d2b9",
+      "kind": "req"
+    },
+    "WEB-SOCKET-21": {
+      "depends": {
+        "WEB-CORE-SOCKET-15": "59ee60330ccdfd72",
+        "WEB-CORE-SOCKET-21": "8d5c2bf7efd05083",
+        "WEB-SOCKET-15": "9a2dd1d625f6364c"
+      },
+      "fingerprint": "ac4a6c7bb2fbdd94",
+      "kind": "req"
+    },
+    "WEB-SOCKET-22": {
+      "depends": {
+        "WEB-CORE-SOCKET-13": "dd3d286c8bae363f",
+        "WEB-SOCKET-16": "fb0e09bb906062f2"
+      },
+      "fingerprint": "98a24598a1e95d77",
+      "kind": "info"
+    },
+    "WEB-SOCKET-23": {
+      "depends": {
+        "WEB-CORE-KEEPALIVE-2": "ac793badf3169b52",
+        "WEB-SOCKET-1": "b8189a9c22181b32"
+      },
+      "fingerprint": "7cf664df8973d692",
+      "kind": "req"
+    },
+    "WEB-SOCKET-24": {
+      "depends": {
+        "WEB-CORE-KEEPALIVE-6": "d3f42e49eb9ca062",
+        "WEB-SOCKET-23": "7cf664df8973d692"
+      },
+      "fingerprint": "d185fcec354e7b91",
       "kind": "req"
     },
     "WEB-SOCKET-3": {
@@ -27136,17 +27551,19 @@
     },
     "WEB-SOCKET-7": {
       "depends": {},
-      "fingerprint": "3dc2b624538fdbf4",
+      "fingerprint": "047dce88a6c262a4",
       "kind": "info"
     },
     "WEB-SOCKET-8": {
-      "depends": {},
-      "fingerprint": "ceeaeab69e0ae2ed",
+      "depends": {
+        "WEB-SOCKET-15": "9a2dd1d625f6364c"
+      },
+      "fingerprint": "2d099e78130b70be",
       "kind": "info"
     },
     "WEB-SOCKET-9": {
       "depends": {
-        "WEB-SOCKET-8": "ceeaeab69e0ae2ed"
+        "WEB-SOCKET-8": "2d099e78130b70be"
       },
       "fingerprint": "0e89192fe8373871",
       "kind": "info"
@@ -31311,10 +31728,17 @@
     },
     "kekrop-web-core/src/test/java/org/kekrop/web/core/server/KekropSocketConnectionTest.java": {
       "WEB-CORE-REQUEST-2": "6eeefe332f896562",
-      "WEB-CORE-SOCKET-7": "7dee855b7bec4687"
+      "WEB-CORE-SOCKET-18": "0f8c91b0d0eba0a0",
+      "WEB-CORE-SOCKET-21": "8d5c2bf7efd05083",
+      "WEB-CORE-SOCKET-27": "ef62d94d05d66cb6",
+      "WEB-CORE-SOCKET-7": "a783658713072e54"
     },
     "kekrop-web-core/src/test/java/org/kekrop/web/core/server/KekropSocketHandlerTest.java": {
       "WEB-CORE-REGISTRAR-4": "8a23f293638efdef"
+    },
+    "kekrop-web-core/src/test/java/org/kekrop/web/core/server/KekropSocketKeepAliveTest.java": {
+      "WEB-CORE-KEEPALIVE-1": "e7d4720d67196ac3",
+      "WEB-CORE-KEEPALIVE-2": "ac793badf3169b52"
     },
     "kekrop-web-core/src/test/java/org/kekrop/web/core/server/KekropSocketOriginEndToEndTest.java": {
       "WEB-CORE-CORS-10": "3e3b83904ad082ae",
@@ -31425,18 +31849,60 @@
       "WEB-CORE-SOCKET-14": "aed669c18c289810",
       "WEB-CORE-SOCKET-15": "59ee60330ccdfd72",
       "WEB-CORE-SOCKET-2": "7dca9aeb5d0972bb",
-      "WEB-CORE-SOCKET-3": "3c507fd7647007f2",
-      "WEB-CORE-SOCKET-4": "c12deebc74a226c3"
+      "WEB-CORE-SOCKET-3": "0219d369b38ea88c",
+      "WEB-CORE-SOCKET-4": "a20cc36b4dd2df4c"
     },
     "kekrop-web-core/src/test/java/org/kekrop/web/core/server/SocketConnectOutcomeTest.java": {
       "WEB-CORE-SOCKET-1": "451635e67a4f2550"
     },
     "kekrop-web-core/src/test/java/org/kekrop/web/core/server/SocketConnectionRegistryTest.java": {
-      "WEB-CORE-METRICS-6": "31cb0079296280fd",
-      "WEB-CORE-SOCKET-5": "3c2c4cef483844a0"
+      "WEB-CORE-METRICS-6": "452c310acc4bc4d3",
+      "WEB-CORE-SOCKET-5": "3c2c4cef483844a0",
+      "WEB-CORE-SOCKET-6": "d7e03d807c960733"
     },
     "kekrop-web-core/src/test/java/org/kekrop/web/core/server/SocketFrameLimitsEndToEndTest.java": {
-      "WEB-CORE-SOCKET-17": "f79984fe76adc551"
+      "WEB-CORE-SOCKET-17": "ae6028649e2b8b32"
+    },
+    "kekrop-web-core/src/test/java/org/kekrop/web/core/server/SocketKeepAliveCloseDuringOpenTest.java": {
+      "WEB-CORE-KEEPALIVE-14": "b21b2e56de1fba40"
+    },
+    "kekrop-web-core/src/test/java/org/kekrop/web/core/server/SocketKeepAliveEndToEndTest.java": {
+      "WEB-CORE-KEEPALIVE-10": "f10751423920032f",
+      "WEB-CORE-KEEPALIVE-11": "9db8568724e22a98",
+      "WEB-CORE-KEEPALIVE-12": "e94ea0b2b7807af3",
+      "WEB-CORE-KEEPALIVE-13": "29c8e7e5df7fdf96",
+      "WEB-CORE-KEEPALIVE-14": "b21b2e56de1fba40",
+      "WEB-CORE-KEEPALIVE-15": "b80ba2a7aed2b210",
+      "WEB-CORE-KEEPALIVE-16": "9c732d5d83182acf",
+      "WEB-CORE-KEEPALIVE-17": "b54d75d6faa0e1ea",
+      "WEB-CORE-KEEPALIVE-18": "46e251adc7bb8d8d",
+      "WEB-CORE-KEEPALIVE-3": "373af0d4076e8d6c",
+      "WEB-CORE-KEEPALIVE-4": "c652c9e08014c4fb",
+      "WEB-CORE-KEEPALIVE-5": "6db386ca1874f634",
+      "WEB-CORE-KEEPALIVE-6": "d3f42e49eb9ca062",
+      "WEB-CORE-KEEPALIVE-7": "d5fe9d8cdbc1c1ee",
+      "WEB-CORE-KEEPALIVE-8": "27623c329421d33c",
+      "WEB-CORE-KEEPALIVE-9": "b72ded88153f024f",
+      "WEB-CORE-SOCKET-4": "a20cc36b4dd2df4c"
+    },
+    "kekrop-web-core/src/test/java/org/kekrop/web/core/server/SocketMetricsEndToEndTest.java": {
+      "WEB-CORE-METRICS-6": "452c310acc4bc4d3",
+      "WEB-CORE-SOCKET-21": "8d5c2bf7efd05083",
+      "WEB-CORE-SOCKET-23": "84c0506ebe25f7b1"
+    },
+    "kekrop-web-core/src/test/java/org/kekrop/web/core/server/SocketServerCloseEndToEndTest.java": {
+      "WEB-CORE-SOCKET-18": "0f8c91b0d0eba0a0",
+      "WEB-CORE-SOCKET-19": "1770483dfca19e99",
+      "WEB-CORE-SOCKET-20": "a755af86e567adfe",
+      "WEB-CORE-SOCKET-21": "8d5c2bf7efd05083",
+      "WEB-CORE-SOCKET-22": "6c5bc3e6e0802b46",
+      "WEB-CORE-SOCKET-24": "33c783b0c5282446",
+      "WEB-CORE-SOCKET-25": "e26620401a356469",
+      "WEB-CORE-SOCKET-26": "3c65838e832986f1",
+      "WEB-CORE-SOCKET-27": "ef62d94d05d66cb6",
+      "WEB-CORE-SOCKET-28": "d3a7d7b728e5d74e",
+      "WEB-CORE-SOCKET-3": "0219d369b38ea88c",
+      "WEB-CORE-SOCKET-4": "a20cc36b4dd2df4c"
     },
     "kekrop-web-core/src/test/java/org/kekrop/web/core/server/StoredResponseEndToEndTest.java": {
       "WEB-CORE-CAPTURE-5": "d7afd3c511fbc1f4"
@@ -31665,6 +32131,10 @@
       "WEB-HANDLER-BODYVALIDATION-1": "66c11a929892aec0",
       "WEB-HANDLER-BODYVALIDATION-4": "47cddec0017f1f94"
     },
+    "kekrop-web-e2e/src/it/sample-app/src/test/java/org/kekrop/it/web/KeepAliveSocketIT.java": {
+      "WEB-HANDLER-SOCKET-20": "ff67f72a563e6a95",
+      "WEB-SOCKET-24": "d185fcec354e7b91"
+    },
     "kekrop-web-e2e/src/it/sample-app/src/test/java/org/kekrop/it/web/MetricsEndpointIT.java": {
       "WEB-E2E-SAMPLE-17": "2004402636e57fc9",
       "WEB-E2E-SAMPLE-28": "c83f3dbe874fd72c",
@@ -31691,6 +32161,14 @@
     },
     "kekrop-web-e2e/src/it/sample-app/src/test/java/org/kekrop/it/web/RouteTableEdgesIT.java": {
       "WEB-E2E-SAMPLE-14": "0e7da434001e437c"
+    },
+    "kekrop-web-e2e/src/it/sample-app/src/test/java/org/kekrop/it/web/SessionSocketIT.java": {
+      "WEB-SOCKET-15": "9a2dd1d625f6364c",
+      "WEB-SOCKET-16": "fb0e09bb906062f2",
+      "WEB-SOCKET-17": "5bcd53a298a6eb7c",
+      "WEB-SOCKET-19": "6a77260400b56520",
+      "WEB-SOCKET-20": "f0e5e4c58068d2b9",
+      "WEB-SOCKET-21": "ac4a6c7bb2fbdd94"
     },
     "kekrop-web-e2e/src/it/sample-app/src/test/java/org/kekrop/it/web/SocketParameterValidationIT.java": {
       "WEB-E2E-SAMPLE-5": "cff57ceca5c09789",
@@ -31915,6 +32393,7 @@
       "WEB-HANDLER-PAGEQUERY-6": "9f1d5af2422c0df6",
       "WEB-HANDLER-PAGEQUERY-7": "0254bb02e9c9eb2f",
       "WEB-HANDLER-RECORDS-7": "50199e425c15f05b",
+      "WEB-HANDLER-SOCKET-17": "3e1c1a0e11310cbd",
       "WEB-HANDLER-VALIDATION-1": "31457063f8412191",
       "WEB-HANDLER-VALIDATION-11": "8e5eb5933ff88d4d",
       "WEB-HANDLER-VALIDATION-2": "c406820d4f9ab38d",
@@ -32247,10 +32726,20 @@
       "WEB-HANDLER-ASYNCAPI-6": "88dca127269840e7",
       "WEB-HANDLER-ASYNCAPI-7": "6687ec52b160e684",
       "WEB-HANDLER-ASYNCAPI-8": "84bb6762ebec88b6",
+      "WEB-HANDLER-ASYNCAPI-9": "d8e04922aae9a894",
       "WEB-HANDLER-RECORDS-11": "e6df273a05074546",
       "WEB-HANDLER-RECORDS-6": "7a7294f301540d79",
       "WEB-HANDLER-SOCKET-14": "08067fa6545b85dd",
-      "WEB-HANDLER-SOCKET-5": "face796e58fe5e31"
+      "WEB-HANDLER-SOCKET-16": "03e1a84202dbc202",
+      "WEB-HANDLER-SOCKET-26": "0e134af3169de32c",
+      "WEB-HANDLER-SOCKET-5": "face796e58fe5e31",
+      "WEB-HANDLER-SOCKET-9": "b3dabb0ae72e116c"
+    },
+    "kekrop-web-handler/src/test/java/org/kekrop/web/handler/route/SocketAsyncApiServerParametersTest.java": {
+      "WEB-HANDLER-ASYNCAPI-12": "63af9ed1e2db77b4",
+      "WEB-HANDLER-ASYNCAPI-6": "88dca127269840e7",
+      "WEB-HANDLER-ASYNCAPI-7": "6687ec52b160e684",
+      "WEB-HANDLER-SOCKET-9": "b3dabb0ae72e116c"
     },
     "kekrop-web-handler/src/test/java/org/kekrop/web/handler/route/SocketDispatcherGeneratorTest.java": {
       "WEB-CORE-REQUEST-12": "a6d1c9f63c880231",
@@ -32280,15 +32769,29 @@
       "WEB-HANDLER-SOCKET-1": "0eacf70a02805b8b",
       "WEB-HANDLER-SOCKET-10": "de0ca0feb05b195c",
       "WEB-HANDLER-SOCKET-11": "8bf464652f9d3826",
-      "WEB-HANDLER-SOCKET-12": "5c3576dbcf16285a",
+      "WEB-HANDLER-SOCKET-12": "e93bded409edacdd",
       "WEB-HANDLER-SOCKET-13": "34fa9ca482eab946",
       "WEB-HANDLER-SOCKET-14": "08067fa6545b85dd",
+      "WEB-HANDLER-SOCKET-15": "cb6d904abb0a1372",
+      "WEB-HANDLER-SOCKET-18": "9abe3920b6331ab3",
+      "WEB-HANDLER-SOCKET-19": "8c372a28bf2bac7d",
+      "WEB-HANDLER-SOCKET-20": "ff67f72a563e6a95",
+      "WEB-HANDLER-SOCKET-21": "5bb63d50de52691f",
+      "WEB-HANDLER-SOCKET-22": "0d3fa5a1e88ba907",
+      "WEB-HANDLER-SOCKET-23": "194898c9144fc76b",
+      "WEB-HANDLER-SOCKET-24": "bc1ff03fc905e393",
+      "WEB-HANDLER-SOCKET-25": "9e7c8b61cc5625e4",
       "WEB-HANDLER-SOCKET-3": "6232a49537d167b6",
       "WEB-HANDLER-SOCKET-5": "face796e58fe5e31",
       "WEB-HANDLER-SOCKET-7": "f019acf3defc5548",
-      "WEB-HANDLER-SOCKET-8": "3dd63e09dd5d4478",
-      "WEB-HANDLER-SOCKET-9": "725a4ae461272956",
-      "WEB-HANDLER-VALIDATION-1": "31457063f8412191"
+      "WEB-HANDLER-SOCKET-8": "6231cfe3a98772e8",
+      "WEB-HANDLER-SOCKET-9": "b3dabb0ae72e116c",
+      "WEB-HANDLER-VALIDATION-1": "31457063f8412191",
+      "WEB-SOCKET-15": "9a2dd1d625f6364c",
+      "WEB-SOCKET-16": "fb0e09bb906062f2",
+      "WEB-SOCKET-17": "5bcd53a298a6eb7c",
+      "WEB-SOCKET-18": "33a5c9ef5c67414d",
+      "WEB-SOCKET-19": "6a77260400b56520"
     },
     "kekrop-web-handler/src/test/java/org/kekrop/web/handler/route/StrictBodyCheckTest.java": {
       "WEB-HANDLER-BODYVALIDATION-12": "57066ecac262e4e4",
@@ -32560,7 +33063,8 @@
       "WEB-RESPONSE-8": "154a296d93e0ed0c"
     },
     "kekrop-web/src/test/java/org/kekrop/web/SocketContractTest.java": {
-      "WEB-SOCKET-1": "7a817c45622f94c8"
+      "WEB-SOCKET-1": "b8189a9c22181b32",
+      "WEB-SOCKET-23": "7cf664df8973d692"
     },
     "kekrop-web/src/test/java/org/kekrop/web/SocketLifecycleAnnotationsContractTest.java": {
       "WEB-SOCKET-2": "3b9e009083c6e776"

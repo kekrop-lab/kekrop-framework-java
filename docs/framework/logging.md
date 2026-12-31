@@ -8,7 +8,7 @@ Code that ships into the application (the runtime modules) logs only through `Ke
 - **kind:** info
 - **depends:** FRAMEWORK-LOGGING-1
 
-The check is the JDK single-file program `build-support/CheckRuntimeLogging.java`, run once over the whole tree in the root pom's `validate` phase, so every ordinary reactor `mvn verify` and every merge request pipeline enforces it. It scans `src/main/java` of every top-level `kekrop-*` module that is not exempt, blanking comments and string and char literals first, so a Javadoc or a message text never trips it. It fails the build on `System.out` or `System.err`, `System.getLogger` or `System.Logger`, `java.util.logging`, and a direct use of SLF4J, Log4j or Log4j2, commons-logging or JBoss logging. A failure message names each violation as file, line, code and rule.
+The check is the JDK single-file program `build-support/CheckRuntimeLogging.java`, run once over the whole tree in the root pom's `validate` phase, so every ordinary reactor `mvn verify` enforces it. It scans `src/main/java` of every top-level `kekrop-*` module that is not exempt, blanking comments and string and char literals first, so a Javadoc or a message text never trips it. It fails the build on `System.out` or `System.err`, `System.getLogger` or `System.Logger`, `java.util.logging`, and a direct use of SLF4J, Log4j or Log4j2, commons-logging or JBoss logging. A failure message names each violation as file, line, code and rule.
 
 ### FRAMEWORK-LOGGING-4 — The check exempts kekrop-logger, the build-time modules and the fixtures by module name, so a new module is scanned until exempted
 - **kind:** info

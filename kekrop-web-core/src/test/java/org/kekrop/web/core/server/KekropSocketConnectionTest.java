@@ -1,11 +1,15 @@
 package org.kekrop.web.core.server;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * {@link KekropSocketConnection} holds no Jetty type at all (its own Javadoc, mirroring {@code WEB-CORE-REQUEST-2}),
@@ -13,7 +17,8 @@ import org.junit.jupiter.api.Test;
  * lambda, exactly the way {@code KekropWebRequestTest}/{@code KekropWebResponseTest} exercise their own
  * HTTP-half siblings.
  *
- * <p>Pins {@code WEB-CORE-SOCKET-7}.
+ * <p>Pins {@code WEB-CORE-SOCKET-7}, {@code WEB-CORE-SOCKET-18}, {@code WEB-CORE-SOCKET-21},
+ * {@code WEB-CORE-SOCKET-27}.
  */
 class KekropSocketConnectionTest {
 
@@ -32,6 +37,103 @@ class KekropSocketConnectionTest {
         connection.send("hello");
 
         assertThat(sent).containsExactly("hello");
+    }
+
+    // === server close =======================================================================
+
+    // Three bytes each in UTF-8, so 41 of them are exactly the 123 bytes a reason may take.
+    private static final String LONGEST_REASON = "€".repeat(41);
+
+    @ParameterizedTest
+    @ValueSource(ints = {1000, 3000, 4999})
+    void closeAcceptsTheCodeAndALaterSendDoesNothing(int statusCode) {
+        List<Object> sent = new ArrayList<>();
+        KekropSocketConnection connection = new KekropSocketConnection("/game/42", sent::add);
+
+        connection.close(statusCode, "bye");
+        connection.send("after-close");
+
+        assertThat(sent).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {999, 1001, 2999, 5000})
+    void closeRefusesTheCodeAndLeavesTheConnectionUntouched(int statusCode) {
+        List<Object> sent = new ArrayList<>();
+        KekropSocketConnection connection = new KekropSocketConnection("/game/42", sent::add);
+
+        assertThatThrownBy(() -> connection.close(statusCode, "bye"))
+                .isInstanceOf(IllegalArgumentException.class);
+        connection.send("still-open");
+
+        assertThat(sent).containsExactly("still-open");
+    }
+
+    @Test
+    void closeAcceptsAnEmptyReason() {
+        KekropSocketConnection connection = new KekropSocketConnection("/game/42", body -> {});
+
+        assertThatCode(() -> connection.close(1000, "")).doesNotThrowAnyException();
+    }
+
+    @Test
+    void closeAcceptsAReasonOf123BytesInUtf8() {
+        List<Object> sent = new ArrayList<>();
+        KekropSocketConnection connection = new KekropSocketConnection("/game/42", sent::add);
+        assertThat(LONGEST_REASON.getBytes(StandardCharsets.UTF_8)).hasSize(123);
+
+        connection.close(1000, LONGEST_REASON);
+        connection.send("after-close");
+
+        assertThat(sent).isEmpty();
+    }
+
+    @Test
+    void closeRefusesAReasonOf124BytesEvenThoughItHasFarFewerCharacters() {
+        List<Object> sent = new ArrayList<>();
+        KekropSocketConnection connection = new KekropSocketConnection("/game/42", sent::add);
+        String reason = LONGEST_REASON + "a";
+        assertThat(reason.getBytes(StandardCharsets.UTF_8)).hasSize(124);
+
+        assertThatThrownBy(() -> connection.close(1000, reason))
+                .isInstanceOf(IllegalArgumentException.class);
+        connection.send("still-open");
+
+        assertThat(sent).containsExactly("still-open");
+    }
+
+    @Test
+    @SuppressWarnings(
+            "DataFlowIssue") // intentional null to a @NotNull parameter, asserting fail-fast
+    // rejection
+    void closeRejectsANullReason() {
+        KekropSocketConnection connection = new KekropSocketConnection("/game/42", body -> {});
+
+        assertThatThrownBy(() -> connection.close(1000, null))
+                .isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void aSecondCloseDoesNothing() {
+        List<Object> sent = new ArrayList<>();
+        KekropSocketConnection connection = new KekropSocketConnection("/game/42", sent::add);
+        connection.close(4000, "first");
+
+        assertThatCode(() -> connection.close(4001, "second")).doesNotThrowAnyException();
+        connection.send("after-close");
+
+        assertThat(sent).isEmpty();
+    }
+
+    @Test
+    void theArgumentsAreStillCheckedOnAConnectionThatIsAlreadyClosing() {
+        KekropSocketConnection connection = new KekropSocketConnection("/game/42", body -> {});
+        connection.close(1000, "");
+
+        assertThatThrownBy(() -> connection.close(999, ""))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> connection.close(1000, LONGEST_REASON + "a"))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     // === keyed attachment slot ==============================================================

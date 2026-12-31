@@ -29,8 +29,9 @@ Tagged `reason`: `upload-size` for a multipart request (`MultipartParser`'s per-
 
 ### WEB-CORE-METRICS-6 — The WebSocket metrics are ws.connections.active, ws.messages.in and ws.messages.out, all untagged
 - **kind:** req
+- **depends:** WEB-CORE-SOCKET-21, WEB-CORE-SOCKET-23
 
-`ws.connections.active` is a gauge over a JVM-wide `AtomicInteger` that `SocketConnectionRegistry#add` and `#remove` adjust only when the underlying set operation actually changed membership, never on the already-present or already-absent no-op paths, so the count never drifts from the number of distinct open connections. `ws.messages.in` is incremented for every received text frame and `ws.messages.out` for every send, in `onWebSocketText` and `sendText`, as a plain uncached `KekropMetrics.counter(name).increment()` at each site (a counter's identity contract makes a repeated lookup as correct as a cached one, the idiom `ConnectionPool` uses in `kekrop-database-core`). No per-address or per-connection breakdown is named by the Issue, so no tag.
+`ws.connections.active` is a gauge over a JVM-wide `AtomicInteger` that `SocketConnectionRegistry#add` and `#remove` adjust only when the underlying set operation actually changed membership, never on the already-present or already-absent no-op paths, so the count never drifts from the number of connections in the registry, which a connection leaves at a server close (WEB-CORE-SOCKET-23). `ws.messages.in` is incremented for every received text frame and `ws.messages.out` for every send except one after a server close (WEB-CORE-SOCKET-21), in `onWebSocketText` and `sendText`, as a plain uncached `KekropMetrics.counter(name).increment()` at each site (a counter's identity contract makes a repeated lookup as correct as a cached one, the idiom `ConnectionPool` uses in `kekrop-database-core`). There is no per-address or per-connection breakdown, so no tag.
 
 ### WEB-CORE-METRICS-7 — prepare registers five Jetty gauges under fixed names
 - **kind:** req

@@ -9,6 +9,7 @@ import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -16,7 +17,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Bucket-A contract oracle for {@code @Socket}.
  *
- * <p>Pins {@code WEB-SOCKET-1}.
+ * <p>Pins {@code WEB-SOCKET-1} and {@code WEB-SOCKET-23}.
  */
 @DisplayName("@Socket contract")
 class SocketContractTest {
@@ -58,8 +59,30 @@ class SocketContractTest {
     @Test
     @DisplayName("value() has no default (a socket class always has an address)")
     void valueHasNoDefault() throws NoSuchMethodException {
-        assertThat(Socket.class.getDeclaredMethods()).hasSize(1);
         assertThat(Socket.class.getDeclaredMethod("value").getDefaultValue()).isNull();
+    }
+
+    // Pins WEB-SOCKET-1, WEB-SOCKET-23.
+    @Test
+    @DisplayName("declares value() and the three keep-alive members, the keep-alive off by default")
+    void declaresTheThreeKeepAliveMembersWithTheirDefaults() throws NoSuchMethodException {
+        assertThat(Socket.class.getDeclaredMethods())
+                .extracting(Method::getName)
+                .containsExactlyInAnyOrder(
+                        "value",
+                        "pingIntervalSeconds",
+                        "pongTimeoutSeconds",
+                        "pongTimeoutCloseCode");
+        assertIntMember("pingIntervalSeconds", 0);
+        assertIntMember("pongTimeoutSeconds", 10);
+        assertIntMember("pongTimeoutCloseCode", 4408);
+    }
+
+    private static void assertIntMember(String name, int defaultValue)
+            throws NoSuchMethodException {
+        Method member = Socket.class.getDeclaredMethod(name);
+        assertThat(member.getReturnType()).isEqualTo(int.class);
+        assertThat(member.getDefaultValue()).isEqualTo(defaultValue);
     }
 
     /**

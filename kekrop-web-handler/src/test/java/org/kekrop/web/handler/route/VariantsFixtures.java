@@ -325,13 +325,13 @@ final class VariantsFixtures {
         @NotNull
         @Override
         public KekropClassBuilder<?, ?, ?> editNeighbor(@NotNull String qName) {
-            throw new UnsupportedOperationException("not needed by a fragment generator");
+            return neighbor(qName).createBuilder();
         }
 
         @NotNull
         @Override
         public KekropPlainClassBuilder createClass(@NotNull String qName) {
-            throw new UnsupportedOperationException("not needed by a fragment generator");
+            return new KekropPlainClassBuilder(qName);
         }
 
         @Override

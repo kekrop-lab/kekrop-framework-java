@@ -821,19 +821,23 @@ public final class GameSocket {
 (Imports omitted. The `@Secured` interceptor from [Interceptors](#interceptors) authenticates the handshake
 here too.)
 
-* **A socket callback is `static`**, and the `@Socket` class is never instantiated — per-connection
-  state lives in the framework's own connection registry, never in the class itself.
+* **A socket callback is `static`**, and the `@Socket` class is never instantiated. The values bound at
+  connect time are kept per connection by the framework; what your application remembers about a connection
+  is its own record ([Keeping and closing a connection](#keeping-and-closing-a-connection)).
 * **Message dispatch is by a `type` discriminator field**, read once per message: the runtime reads it,
-  selects the `@OnMessage(label)` method carrying that label, and parses the remainder into its DTO
-  parameter. A duplicate label on one `@Socket` class is a build-time error.
+  selects the `@OnMessage(label)` methods carrying that label, and parses the remainder into each one's DTO
+  parameter. Two `@OnMessage` methods of one `@Socket` class with the same label and the same recipient are a
+  build-time error.
 * **Sending is the return value plus one recipient annotation**: `@ToSender` (the connection that sent
   the message) or `@ToAddress` (every connection currently open on the same `@Socket` address); `void`
   sends nothing. At most one method per (event, recipient) pair; when both are needed for one event,
   `@ToSender` runs before `@ToAddress`.
-* **There is no `Session`/`Room` type** — a handler's parameters are what arrived plus interceptor
-  results, exactly as in HTTP, and there is only the address, never a room-scoped concept.
+* **There is no `Session`/`Room` type** — a handler's parameters are what arrived, interceptor results
+  and, if it asks, its own connection (a `KekropSocketConnection`); there is only the address, never a
+  room-scoped concept.
 * **An unsolicited send** — an event born outside any message (an HTTP request, a timer, an admin
-  action) — is an explicit service call: `KekropWeb.address("/game/" + id).send(event)`.
+  action) — is an explicit call: `KekropWeb.address("/game/" + id).send(event)` for everyone on an address,
+  `connection.send(event)` for one connection you kept.
 * **Errors never close the connection.** A socket has no status codes, so a failed handler, an unknown
   `type` label and an unparseable message all send the identical shape back to the sender
   (`{"type":"error","reason":...}`), and the connection stays open. A message whose DTO misses a required
@@ -860,6 +864,107 @@ here too.)
   though the browser used `https`. This also means a plain-`http` page can open a `wss://` socket here
   with no configuration, exactly as a same-origin one would; operators should serve HSTS or force an
   `http`->`https` redirect at the network edge to close that gap.
+
+### Keeping and closing a connection
+
+An `@OnOpen`, `@OnMessage` or `@OnClose` method may declare a parameter of type
+`org.kekrop.web.core.server.KekropSocketConnection` and gets the connection the event belongs to. The parameter
+needs no annotation, may stand at any position and does not count as the message DTO; it does not appear in the
+AsyncAPI document. Every callback of one connection gets the same instance. A controller method and an
+interceptor cannot take it.
+
+Keep the instance in your own collection to close it from elsewhere, for example when a user signs out (two
+files, imports omitted):
+
+```java
+@Socket("/session")
+public final class SessionSocket {
+
+    private static final Map<String, Set<KekropSocketConnection>> OPEN = new ConcurrentHashMap<>();
+
+    @OnOpen
+    public static void opened(@Secured @NotNull String user, @NotNull KekropSocketConnection connection) {
+        OPEN.compute(user, (key, connections) -> {
+            Set<KekropSocketConnection> all = connections == null ? ConcurrentHashMap.newKeySet() : connections;
+            all.add(connection);
+            return all;
+        });
+    }
+
+    @OnClose
+    public static void closed(@Secured @NotNull String user, @NotNull KekropSocketConnection connection) {
+        OPEN.computeIfPresent(user, (key, connections) -> {
+            connections.remove(connection);
+            return connections.isEmpty() ? null : connections;
+        });
+    }
+
+    static void signOut(@NotNull String user) {
+        OPEN.getOrDefault(user, Set.of())
+                .forEach(connection -> connection.close(4401, "Session expired"));
+    }
+}
+
+@Route("/session")
+public final class SessionRoutes {
+
+    @Delete("/current")
+    public static void signOut(@Secured @NotNull String user) {
+        SessionSocket.signOut(user);
+    }
+}
+```
+
+* **Remove the connection in `@OnClose`.** The framework does not know your collection; without the removal it
+  grows for ever. `@OnClose` runs once however the connection ends, including after your own `close`.
+* **`close(statusCode, reason)`** sends the code and reason to the client, after every message sent before it, and
+  returns at once; call it from any thread, inside or outside a callback. The code is `1000` or from `3000` to
+  `4999`, the reason takes at most 123 bytes in UTF-8; anything else throws `IllegalArgumentException`. A client
+  that does not answer is cut off after 10 seconds.
+* **After `close`** a `send` on the connection does nothing, the client's later messages are not delivered and
+  the address no longer reaches it. So a callback that closed its own connection may still return a value: it is
+  not sent to that connection (`@ToAddress` still reaches the others).
+* **In `@OnClose`** the connection has ended: `close` does nothing and `send` does not throw.
+* The collection lives in one process. With several instances of the application, each closes only its own
+  connections.
+
+### Keep-alive
+
+A keep-alive makes the server send a WebSocket ping frame on every open connection of a socket and close a
+connection whose client no longer answers. It is off by default; switch it on in `@Socket` (imports omitted):
+
+```java
+@Socket(value = "/ticker", pingIntervalSeconds = 20, pongTimeoutSeconds = 5, pongTimeoutCloseCode = 4000)
+public final class TickerSocket {
+
+    @OnClose
+    public static void closed(@NotNull KekropSocketConnection connection) {
+        // release what the application keeps for this connection
+    }
+}
+```
+
+| Member | Default | Meaning | Allowed |
+|---|---|---|---|
+| `pingIntervalSeconds` | `0` | Seconds from the opening to the first ping, and between pings. `0` means no keep-alive. | `0` or above |
+| `pongTimeoutSeconds` | `10` | Seconds a ping may stay unanswered. | `1` or above |
+| `pongTimeoutCloseCode` | `4408` | Status code of the close. | `1000`, or `3000` to `4999` |
+
+A value outside the last column fails the build. Writing `pongTimeoutSeconds` or `pongTimeoutCloseCode` without a
+`pingIntervalSeconds` above `0` fails it too, because it would do nothing.
+
+* **The page needs no code.** A browser answers a ping by itself. A ping or a pong never reaches `@OnMessage`.
+* **Why you need it behind a reverse proxy.** The server's writes go to the proxy and succeed although the client
+  is gone, so the server may never notice. An unanswered ping shows it.
+* **`@OnClose` runs** once for a connection closed this way, as for any other end.
+* **A slow callback of yours is not the client's fault.** Time in which a callback of the connection runs does not
+  count against `pongTimeoutSeconds`.
+* **Without a keep-alive**, `web.idle-timeout-seconds` (default `30`) closes a connection on which no frame is
+  received or sent for that long, with status `1001`, even if the client is still there; a frame in either
+  direction starts the time again. **With a keep-alive** that setting does not close the socket's connections:
+  one that answers stays open with no message at all, also when the interval is longer than the timeout.
+
+The AsyncAPI document does not mention the keep-alive.
 
 ## Generated API documentation
 

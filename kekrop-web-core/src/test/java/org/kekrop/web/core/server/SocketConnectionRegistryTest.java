@@ -1,7 +1,15 @@
 package org.kekrop.web.core.server;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -11,9 +19,11 @@ import org.junit.jupiter.api.Test;
  * involved (mirroring how {@link org.kekrop.web.core.server.KekropSocketConnectionTest} exercises its
  * own sibling).
  *
- * <p>Pins {@code WEB-CORE-SOCKET-5}, {@code WEB-CORE-METRICS-6}.
+ * <p>Pins {@code WEB-CORE-SOCKET-5}, {@code WEB-CORE-SOCKET-6}, {@code WEB-CORE-METRICS-6}.
  */
 class SocketConnectionRegistryTest {
+
+    private static final int RACE_ROUNDS = 50_000;
 
     @Test
     void anAddressWithNoConnectionsReportsAnEmptySet() {
@@ -204,6 +214,95 @@ class SocketConnectionRegistryTest {
         }
 
         assertThat(registry.connectionsAt("/busy")).isEmpty();
+    }
+
+    @Test
+    void aConnectionAddedWhileTheLastOneOfItsAddressIsRemovedStaysRegisteredAndReachable()
+            throws Exception {
+        String address = "/race/last-leaves";
+        SocketConnectionRegistry registry = new SocketConnectionRegistry();
+        KekropSocketAddress handle = new KekropSocketAddress(address, registry);
+        double baseline = activeConnections();
+        AtomicInteger arrivals = new AtomicInteger();
+        AtomicReference<KekropSocketConnection> leaving = new AtomicReference<>();
+        boolean listed = true;
+        boolean reached = true;
+        int rounds = 0;
+
+        try (ExecutorService remover = Executors.newSingleThreadExecutor()) {
+            try {
+                Future<?> removals =
+                        remover.submit(() -> {
+                            for (int round = 0; round < RACE_ROUNDS; round++) {
+                                meet(arrivals, 4 * round + 2);
+                                registry.remove(address, leaving.get());
+                                meet(arrivals, 4 * round + 4);
+                            }
+                        });
+                for (int round = 0; round < RACE_ROUNDS && listed && reached; round++) {
+                    rounds = round + 1;
+                    AtomicBoolean received = new AtomicBoolean();
+                    KekropSocketConnection resident =
+                            new KekropSocketConnection(address, body -> {});
+                    KekropSocketConnection newcomer =
+                            new KekropSocketConnection(address, body -> received.set(true));
+                    registry.add(address, resident);
+                    leaving.set(resident);
+
+                    meet(arrivals, 4 * round + 2);
+                    registry.add(address, newcomer);
+                    meet(arrivals, 4 * round + 4);
+
+                    listed = registry.connectionsAt(address).contains(newcomer);
+                    handle.send("ping");
+                    reached = received.get();
+                    registry.remove(address, newcomer);
+                }
+                if (listed && reached) {
+                    removals.get(20, TimeUnit.SECONDS);
+                }
+            } finally {
+                remover.shutdownNow();
+            }
+        }
+
+        boolean stillListed = listed;
+        boolean stillReached = reached;
+        int raced = rounds;
+        assertSoftly(softly -> {
+            softly.assertThat(stillListed)
+                    .as(
+                            "connection added, not removed, is returned by connectionsAt (round %d)",
+                            raced)
+                    .isTrue();
+            softly.assertThat(stillReached)
+                    .as(
+                            "connection added, not removed, is reached by an address send (round %d)",
+                            raced)
+                    .isTrue();
+            softly.assertThat(activeConnections())
+                    .as("ws.connections.active after every connection is removed")
+                    .isEqualTo(baseline);
+        });
+    }
+
+    /**
+     * A two-party spin barrier: returns once {@code target} arrivals are counted. It spins because a
+     * parking barrier wakes its parties too far apart to hit the few instructions the race needs, and
+     * yields after a while so that a loaded machine still schedules the other party.
+     */
+    private static void meet(AtomicInteger arrivals, int target) {
+        arrivals.incrementAndGet();
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        for (int spins = 0; arrivals.get() < target; spins++) {
+            if (spins < 10_000) {
+                Thread.onSpinWait();
+            } else if (System.nanoTime() > deadline || Thread.currentThread().isInterrupted()) {
+                throw new IllegalStateException("the other racing thread never arrived");
+            } else {
+                Thread.yield();
+            }
+        }
     }
 
     /**

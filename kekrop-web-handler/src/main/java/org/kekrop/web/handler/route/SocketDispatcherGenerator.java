@@ -94,7 +94,7 @@ import org.kekrop.model.ast.type.simple.KekropSimpleTypeBuilder;
  *
  * <p><b>Per-connection state</b> (the connect-time group and {@code @ClientIp} bindings that later
  * callbacks may declare) lives in {@code KekropSocketConnection}'s keyed attachment slot under {@code
- * FRAMEWORK_BINDINGS_KEY} ({@code WEB-CORE-SOCKET-7}), never in the stateless socket class
+ * FRAMEWORK_BINDINGS_KEY} ({@code WEB-CORE-SOCKET-7}), never in the never-instantiated socket class
  * (WEB-HANDLER-SOCKET-8). The key is referenced by NAME only (WEB-HANDLER-CLASSPATH-2), see {@link
  * #frameworkBindingsKey()}. Never the {@code FRAMEWORK_INTERCEPTOR_KEY}
  * sibling key: {@code SocketDispatchHandler} is the one writer of that slot, attaching a generated
@@ -102,6 +102,11 @@ import org.kekrop.model.ast.type.simple.KekropSimpleTypeBuilder;
  * onConnect}'s own produced values BEFORE {@code onOpen} ever runs — this generator only ever READS it
  * back, in {@code onOpen}/{@code onMessage}/{@code onClose} alike (see {@link
  * #frameworkInterceptorKey()}).
+ *
+ * <p><b>A callback's own connection</b> is the dispatcher method's parameter passed straight
+ * through, never stored and never read from the message (WEB-HANDLER-SOCKET-15). <b>The
+ * keep-alive</b> members of {@code @Socket} become an override of {@code keepAlive()}, emitted only
+ * when the interval is above {@code 0} (WEB-HANDLER-SOCKET-20, WEB-HANDLER-SOCKET-21).
  */
 final class SocketDispatcherGenerator {
 
@@ -126,6 +131,8 @@ final class SocketDispatcherGenerator {
     private static final String KEKROP_WEB_REQUEST_QNAME =
             "org.kekrop.web.core.server.KekropWebRequest";
     private static final String KEKROP_WEB_QNAME = "org.kekrop.web.core.server.KekropWeb";
+    private static final String KEKROP_SOCKET_KEEP_ALIVE_QNAME =
+            "org.kekrop.web.core.server.KekropSocketKeepAlive";
     private static final String KEKROP_SOCKET_ADDRESS_QNAME =
             "org.kekrop.web.core.server.KekropSocketAddress";
     private static final String SOCKET_ADDRESS_TABLE_BUILDER_QNAME =
@@ -217,6 +224,8 @@ final class SocketDispatcherGenerator {
     private static final KekropComplexType KEKROP_WEB_REQUEST_TYPE =
             complexType(KEKROP_WEB_REQUEST_QNAME);
     private static final KekropComplexType KEKROP_WEB_TYPE = complexType(KEKROP_WEB_QNAME);
+    private static final KekropComplexType KEKROP_SOCKET_KEEP_ALIVE_TYPE =
+            complexType(KEKROP_SOCKET_KEEP_ALIVE_QNAME);
     private static final KekropComplexType KEKROP_SOCKET_ADDRESS_TYPE =
             complexType(KEKROP_SOCKET_ADDRESS_QNAME);
     private static final KekropComplexType SOCKET_ADDRESS_TABLE_BUILDER_TYPE =
@@ -282,17 +291,25 @@ final class SocketDispatcherGenerator {
      * Generates the dispatcher/registrar pair for the {@code @Socket} class currently being handled.
      *
      * @param ctx the mediator for the class currently being handled, never {@code null}
+     *
+     * @return the qualified names of every group this socket binds, through a callback or through the
+     *         {@code before(...)} of a connect-time interceptor, never {@code null}
+     *
+     * @throws RouteTableException if the class breaks a build rule of a socket, such as a
+     *                             non-static callback or a parameter that cannot be bound
      */
-    static void generate(@NotNull Context ctx) {
+    @NotNull
+    static Set<String> generate(@NotNull Context ctx) {
         KekropClass<?> current = ctx.currentClass();
         if (!(current instanceof KekropPlainClass socketClass)) {
-            return;
+            return Set.of();
         }
         Function<String, KekropClass<?>> resolver =
                 qName -> OpenApiFragmentGenerator.resolveOrNull(ctx, qName);
 
         checkStaticFields(socketClass);
         String socketPath = readSocketPath(socketClass);
+        KeepAlive keepAlive = readKeepAlive(socketClass);
 
         List<KekropPlainMethod> onOpenMethods = new ArrayList<>();
         List<KekropPlainMethod> onCloseMethods = new ArrayList<>();
@@ -426,6 +443,7 @@ final class SocketDispatcherGenerator {
         buildDispatcherClass(
                 dispatcherBuilder,
                 socketClass,
+                keepAlive,
                 onOpenByRecipient,
                 onCloseByRecipient,
                 onMessageByLabelAndRecipient,
@@ -446,6 +464,7 @@ final class SocketDispatcherGenerator {
         String registrarQName = socketClass.getQName() + "$KekropSocketRegistrar";
         KekropPlainClassBuilder registrarBuilder = ctx.createClass(registrarQName);
         buildRegistrarClass(registrarBuilder, socketPath, dispatcherQName);
+        return distinctGroupQNames;
     }
 
     // === recipient / event-uniqueness ("one method per (event x recipient)") =
@@ -515,14 +534,14 @@ final class SocketDispatcherGenerator {
         return byRecipient;
     }
 
-    // === parameter classification — a callback's parameters are exactly: @ClientIp, a resolvable
-    // @PathGroup/@QueryGroup/@HeaderGroup/@CookieGroup interface, (OnMessage only) the one message
-    // DTO,
-    // or (gained here — RouteTableBuilder#findInterceptorMarkerAnnotation reused, never a
-    // socket-side copy) an interceptor-produced value bound by its own marker annotation
+    // === parameter classification — a callback's parameters are exactly: its own connection,
+    // @ClientIp, a resolvable @PathGroup/@QueryGroup/@HeaderGroup/@CookieGroup interface,
+    // (OnMessage only) the one message DTO, or a value an interceptor produced, bound by its marker
+    // annotation (RouteTableBuilder#findInterceptorMarkerAnnotation is reused, not copied)
     // ==============
 
     private enum ParamKind {
+        CONNECTION,
         CLIENT_IP,
         GROUP,
         MESSAGE_DTO,
@@ -538,8 +557,9 @@ final class SocketDispatcherGenerator {
 
     /**
      * Build ERROR: "a message method whose parameters cannot be bound" — every parameter must resolve
-     * to exactly one of @ClientIp, an interceptor marker, a group interface, or (on @OnMessage only, at
-     * most once) the message DTO; anything else is unbindable.
+     * to exactly one of @ClientIp, an interceptor marker, the callback's own connection
+     * (WEB-SOCKET-15), a group interface, or (on @OnMessage only, at most once) the message DTO;
+     * anything else is unbindable.
      *
      * <p><b>Interceptor marker detection is checked BEFORE group resolution</b> — the
      * identical placement {@code RouteTableBuilder#buildParameters} already uses for the HTTP half: a
@@ -586,6 +606,12 @@ final class SocketDispatcherGenerator {
                                 marker.getType().getName()));
                 continue;
             }
+            // Ahead of the message DTO fallback below, so the connection is never read from the
+            // message (WEB-HANDLER-SOCKET-15).
+            if (isConnection(parameter)) {
+                result.add(new ParamBinding(parameter, ParamKind.CONNECTION, null, null, null));
+                continue;
+            }
             String typeQName = parameter.getType().getName();
             KekropClass<?> resolved = resolver.apply(typeQName);
             if (resolved instanceof KekropInterface iface
@@ -615,12 +641,18 @@ final class SocketDispatcherGenerator {
                             + typeQName
                             + "') cannot be bound — it"
                             + " carries no @ClientIp, its own annotations resolve to no interceptor marker, its type is"
-                            + " not a resolvable @PathGroup/@QueryGroup/@HeaderGroup/@CookieGroup interface, and "
+                            + " neither KekropSocketConnection nor a resolvable @PathGroup/@QueryGroup/@HeaderGroup/"
+                            + "@CookieGroup interface, and "
                             + (isOnMessage
                                     ? "this @OnMessage method already has its one message-DTO parameter"
                                     : "@OnOpen/@OnClose bind no message body"));
         }
         return result;
+    }
+
+    /** Whether {@code parameter} takes the callback's own connection (WEB-SOCKET-15). */
+    static boolean isConnection(@NotNull KekropMethodParameter parameter) {
+        return KEKROP_SOCKET_CONNECTION_QNAME.equals(parameter.getType().getName());
     }
 
     private static boolean anyBindingNeedsAttachment(
@@ -671,8 +703,7 @@ final class SocketDispatcherGenerator {
                             + socketClass.getQName()
                             + "#"
                             + method.getName()
-                            + "(): a socket callback method must be static — the socket class is never instantiated"
-                            + " (\"the socket class is stateless and single-instance\")");
+                            + "(): a socket callback method must be static — the socket class is never instantiated");
         }
     }
 
@@ -690,6 +721,117 @@ final class SocketDispatcherGenerator {
                                 + " replaces; make it 'static final' or drop it");
             }
         }
+    }
+
+    // === the keep-alive members of @Socket
+    // ===================================================================
+
+    /** The values a socket's generated {@code keepAlive()} answers with. */
+    private record KeepAlive(int intervalSeconds, int pongTimeoutSeconds, int closeCode) {}
+
+    /**
+     * Reads and checks the three keep-alive members of {@code @Socket}. The members are checked even
+     * when the interval is not written, so that a value that would set nothing is refused. The
+     * defaults repeat those of the annotation: only written members are in the class file.
+     *
+     * @return the keep-alive, or {@code null} when the interval is 0, written or not
+     *
+     * @throws RouteTableException if a member has a value that is not allowed, or if a time or a
+     *                             close code is written without an interval above 0
+     */
+    @Nullable
+    private static KeepAlive readKeepAlive(@NotNull KekropPlainClass socketClass) {
+        KekropAnnotation socket = findAnnotation(socketClass.getAnnotationMap(), SOCKET_QNAME);
+        if (socket == null) {
+            return null;
+        }
+        Integer interval = readIntParam(socket, "pingIntervalSeconds");
+        Integer pongTimeout = readIntParam(socket, "pongTimeoutSeconds");
+        Integer closeCode = readIntParam(socket, "pongTimeoutCloseCode");
+        int intervalSeconds = interval == null ? 0 : interval;
+        if (intervalSeconds < 0) {
+            throw invalidMember(socketClass, "pingIntervalSeconds", intervalSeconds, "0 or above");
+        }
+        // Written values are checked first: a bad one names its allowed values also without an
+        // interval.
+        int pongTimeoutSeconds = pongTimeout == null ? 10 : pongTimeout;
+        if (pongTimeoutSeconds < 1) {
+            throw invalidMember(
+                    socketClass, "pongTimeoutSeconds", pongTimeoutSeconds, "1 or above");
+        }
+        int code = closeCode == null ? 4408 : closeCode;
+        // The rule of a server close at run time. Repeated here: that check is package-private, and
+        // this module never depends on kekrop-web-core (WEB-HANDLER-CLASSPATH-2).
+        if (code != 1000 && (code < 3000 || code > 4999)) {
+            throw invalidMember(socketClass, "pongTimeoutCloseCode", code, "1000 or 3000 to 4999");
+        }
+        if (intervalSeconds == 0) {
+            if (pongTimeout != null) {
+                throw memberWithoutInterval(socketClass, "pongTimeoutSeconds");
+            }
+            if (closeCode != null) {
+                throw memberWithoutInterval(socketClass, "pongTimeoutCloseCode");
+            }
+            return null;
+        }
+        return new KeepAlive(intervalSeconds, pongTimeoutSeconds, code);
+    }
+
+    @Nullable
+    private static Integer readIntParam(
+            @NotNull KekropAnnotation annotation, @NotNull String name) {
+        KekropAnnotationParameter param = annotation.getValues().get(name);
+        return param != null && param.getValue() instanceof Integer value ? value : null;
+    }
+
+    @NotNull
+    private static RouteTableException invalidMember(
+            @NotNull KekropPlainClass socketClass,
+            @NotNull String member,
+            int value,
+            @NotNull String allowed) {
+        return new RouteTableException(
+                "socket "
+                        + socketClass.getQName()
+                        + ": @Socket("
+                        + member
+                        + " = "
+                        + value
+                        + ") is not allowed — "
+                        + member
+                        + " must be "
+                        + allowed);
+    }
+
+    @NotNull
+    private static RouteTableException memberWithoutInterval(
+            @NotNull KekropPlainClass socketClass, @NotNull String member) {
+        return new RouteTableException(
+                "socket "
+                        + socketClass.getQName()
+                        + ": @Socket writes "
+                        + member
+                        + " without a keep-alive, so it would do nothing — set pingIntervalSeconds"
+                        + " above 0 or remove "
+                        + member);
+    }
+
+    @NotNull
+    private static KekropPlainMethod buildKeepAliveMethod(
+            @NotNull KekropPlainClass snapshot, @NotNull KeepAlive keepAlive) {
+        KekropExpression newKeepAlive =
+                new NewExpressionBuilder()
+                        .withType(KEKROP_SOCKET_KEEP_ALIVE_TYPE)
+                        .withArgument(intLiteral(keepAlive.intervalSeconds()))
+                        .withArgument(intLiteral(keepAlive.pongTimeoutSeconds()))
+                        .withArgument(intLiteral(keepAlive.closeCode()))
+                        .build();
+        return new KekropPlainMethodBuilder("keepAlive")
+                .withReturnType(KEKROP_SOCKET_KEEP_ALIVE_TYPE)
+                .withAccessLevel(AccessLevel.PUBLIC)
+                .withOwnClass(snapshot)
+                .withStatement(new ReturnStatementBuilder().withExpression(newKeepAlive).build())
+                .build();
     }
 
     @NotNull
@@ -873,6 +1015,7 @@ final class SocketDispatcherGenerator {
     private static void buildDispatcherClass(
             @NotNull KekropPlainClassBuilder builder,
             @NotNull KekropPlainClass socketClass,
+            @Nullable KeepAlive keepAlive,
             @NotNull Map<Recipient, KekropPlainMethod> onOpenByRecipient,
             @NotNull Map<Recipient, KekropPlainMethod> onCloseByRecipient,
             @NotNull Map<String, Map<Recipient, KekropPlainMethod>> onMessageByLabelAndRecipient,
@@ -900,6 +1043,12 @@ final class SocketDispatcherGenerator {
                         .withAccessLevel(AccessLevel.PUBLIC)
                         .withStatement(new SuperConstructorInvocationBuilder().build())
                         .build());
+
+        // Without a keep-alive nothing is emitted: the interface's own default answers, and the
+        // class is the same as one built before the members existed.
+        if (keepAlive != null) {
+            builder.withMethod(buildKeepAliveMethod(snapshot, keepAlive));
+        }
 
         // onConnect is generated when this socket class declares at least one applicable
         // interceptor — KekropSocketHandler's own default onConnect (accepting with no
@@ -1533,13 +1682,15 @@ final class SocketDispatcherGenerator {
     }
 
     /**
-     * ONE query/header/cookie validation stage of {@code onConnect} (WEB-HANDLER-VALIDATION-1/WEB-HANDLER-CONNECT-9): a fresh shared violation list, {@code ((ValidatableGroup)
-     * group).collectViolations(violations)} for every non-path group in {@code groupQNames} (every member of it, every
-     * failure kept), and — {@code rangeCheck} only, i.e. the socket's own stage — {@code
-     * PageQueryValidator.collectViolations(...)} for each {@code PageQuery} group against the LIVE {@code
-     * request.config().pageSizeMax()}, so a bad enum and a bad {@code size} land in the SAME list. A non-empty list
-     * answers {@code Refused(ParameterProblem.invalidParameter(list))} — one {@code 422 INVALID_PARAMETER} before the
-     * upgrade. Nothing is emitted when there is no non-path group.
+     * ONE query/header/cookie validation stage of {@code onConnect}
+     * (WEB-HANDLER-VALIDATION-1/WEB-HANDLER-CONNECT-9): a fresh shared violation list, {@code
+     * ((ValidatableGroup) group).collectViolations(violations)} for every non-path group in {@code
+     * groupQNames} (every member of it, every failure kept), and — {@code rangeCheck} only, i.e.
+     * the socket's own stage — {@code PageQueryValidator.collectViolations(...)} for each {@code
+     * PageQuery} group against the LIVE {@code request.config().pageSizeMax()}, so a bad enum and a
+     * bad {@code size} land in the SAME list. A non-empty list answers {@code
+     * Refused(ParameterProblem.invalidParameter(list))} — one {@code 422 INVALID_PARAMETER} before
+     * the upgrade. Nothing is emitted when there is no non-path group.
      *
      * <p>The group local is declared with the group INTERFACE's type; the validation seam is reached
      * through a checked cast to {@code ValidatableGroup} — the identical shape {@code
@@ -1858,6 +2009,7 @@ final class SocketDispatcherGenerator {
             List<KekropExpression> args =
                     buildOnOpenArgs(
                             bindingsByMethod.get(method),
+                            connParam,
                             groupLocals,
                             clientIpLocal,
                             interceptorMapVar);
@@ -1872,12 +2024,14 @@ final class SocketDispatcherGenerator {
     @NotNull
     private static List<KekropExpression> buildOnOpenArgs(
             @NotNull List<ParamBinding> bindings,
+            @NotNull KekropMethodParameter connParam,
             @NotNull Map<String, KekropLocalVariable> groupLocals,
             @Nullable KekropLocalVariable clientIpLocal,
             @Nullable KekropLocalVariable interceptorMapVar) {
         List<KekropExpression> args = new ArrayList<>();
         for (ParamBinding binding : bindings) {
             switch (binding.kind()) {
+                case CONNECTION -> args.add(paramRef(connParam));
                 // clientIpLocal is non-null by construction here: the caller only reaches this
                 // branch
                 // when a CLIENT_IP-kind binding exists, and it always sets clientIpLocal in that
@@ -2257,6 +2411,7 @@ final class SocketDispatcherGenerator {
                     List<KekropExpression> args =
                             buildAttachmentArgs(
                                     bindingsByMethod.get(method),
+                                    connParam,
                                     messageParam,
                                     attachmentVar,
                                     interceptorMapVar);
@@ -2555,7 +2710,11 @@ final class SocketDispatcherGenerator {
             }
             List<KekropExpression> args =
                     buildAttachmentArgs(
-                            bindingsByMethod.get(method), null, attachmentVar, interceptorMapVar);
+                            bindingsByMethod.get(method),
+                            connParam,
+                            null,
+                            attachmentVar,
+                            interceptorMapVar);
             KekropExpression invocation = buildStaticCall(socketClass, method, args);
             emitInvocation(tryBlock, connParam, invocation, method, recipient, seq);
         }
@@ -2566,12 +2725,14 @@ final class SocketDispatcherGenerator {
     @NotNull
     private static List<KekropExpression> buildAttachmentArgs(
             @NotNull List<ParamBinding> bindings,
+            @NotNull KekropMethodParameter connParam,
             @Nullable KekropMethodParameter messageParam,
             @Nullable KekropLocalVariable attachmentVar,
             @Nullable KekropLocalVariable interceptorMapVar) {
         List<KekropExpression> args = new ArrayList<>();
         for (ParamBinding binding : bindings) {
             switch (binding.kind()) {
+                case CONNECTION -> args.add(paramRef(connParam));
                 // attachmentVar is non-null by construction here: the caller only reaches a
                 // CLIENT_IP or
                 // GROUP-kind binding when it already created the attachment map for it.
@@ -2905,9 +3066,10 @@ final class SocketDispatcherGenerator {
                 .build();
     }
 
-    /** {@code KekropSocketConnection.FRAMEWORK_INTERCEPTOR_KEY} as a generated-code expression — the sibling of {@link #frameworkBindingsKey()}, referenced by NAME only for the identical
-     * reason; the connect-time interceptor values a generated {@code onConnect} produces are read back
-     * under THIS key, never {@link #FRAMEWORK_BINDINGS_KEY_FIELD_NAME}.
+    /** {@code KekropSocketConnection.FRAMEWORK_INTERCEPTOR_KEY} as a generated-code expression —
+     * the sibling of {@link #frameworkBindingsKey()}, referenced by NAME only for the identical
+     * reason; the connect-time interceptor values a generated {@code onConnect} produces are read
+     * back under THIS key, never {@link #FRAMEWORK_BINDINGS_KEY_FIELD_NAME}.
      *
      * @return {@code KekropSocketConnection.FRAMEWORK_INTERCEPTOR_KEY} as a field-access expression
      */

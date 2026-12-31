@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -30,41 +31,34 @@ import org.kekrop.model.ast.type.simple.KekropSimpleType.SimpleTypeEnum;
  * client generators — the identical "a standard, never a private format" reasoning already
  * applies to OpenAPI and to RFC 7807.
  *
- * <p><b>Called from {@link SocketDispatcherHandler}, never its own {@code Handler}.</b> {@code @Socket}
- * carries {@code @KekropTrigger} itself and the engine's "one annotation, one handler" rule is a hard
- * architecture invariant — a second {@code Handler} claiming {@code Socket.class} would be a build-time
- * conflict, not a second, independent dispatch the way the HTTP half's {@code GetOpenApiHandler}/{@code
- * GetDispatcherHandler} pair is. {@link SocketDispatcherHandler#handle} therefore calls both generators
- * directly, {@link SocketDispatcherGenerator} first — this class never re-runs, weakens or replaces any
- * of that generator's own build-time checks (static callbacks, unique recipients, path-template
- * consistency, ...); by the time this generator runs, the class has already passed every one of them.
+ * <p><b>Called from {@link SocketDispatcherHandler}, never its own {@code Handler}.</b> {@code
+ * @Socket} carries {@code @KekropTrigger} itself and the engine's "one annotation, one handler"
+ * rule is a hard architecture invariant: a second {@code Handler} claiming {@code Socket.class}
+ * would be a build-time conflict. {@link SocketDispatcherHandler#handle} therefore calls both
+ * generators, {@link SocketDispatcherGenerator} first — this class never re-runs, weakens or
+ * replaces any of that generator's own build-time checks (static callbacks, unique recipients,
+ * path-template consistency, ...); by the time this generator runs, the class has already passed
+ * every one of them.
  *
  * <p><b>Schema derivation is reused from {@link OpenApiFragmentGenerator}, never re-derived.</b> Per
  * the design ("the two documents differ in vocabulary, never in how they are derived
- * or written"): {@link OpenApiFragmentGenerator#scalarSchema}, {@code OpenApiFragmentGenerator.typeSchema} (the package-private overloads; the one with a naming mode is private),
- * {@link OpenApiFragmentGenerator#kekropTypeSchema} (the {@code List<T>}-aware form, used here for both
- * an incoming message-DTO parameter and an outgoing return type) and {@link
- * OpenApiFragmentGenerator#specimenForType} (the {@code @Example}-assembled specimen) are all widened
- * package-private there and called here unchanged — a Java type becomes the identical JSON Schema
- * fragment whichever document is asking. The small per-class annotation-reading helpers
+ * or written"): {@link OpenApiFragmentGenerator#scalarSchema}, {@code
+ * OpenApiFragmentGenerator.typeSchema} (the package-private overloads; the one with a naming mode
+ * is private), {@link OpenApiFragmentGenerator#kekropTypeSchema} (the {@code List<T>}-aware form,
+ * used here for both an incoming message-DTO parameter and an outgoing return type) and {@link
+ * OpenApiFragmentGenerator#specimenForType} (the {@code @Example}-assembled specimen) are all
+ * widened package-private there and called here unchanged — a Java type becomes the identical JSON
+ * Schema fragment whichever document is asking. The small per-class annotation-reading helpers
  * ({@code hasAnnotationNamed}/{@code findAnnotation}/{@code readStringParam}) stay duplicated on
  * purpose, the same established convention {@link SocketDispatcherGenerator}'s own copies already
- * follow: a five-line lookup carries none of the drift risk a genuinely shared derivation rule would.
+ * follow: a five-line lookup carries none of the drift risk a genuinely shared derivation rule
+ * would.
  *
- * <p><b>One fragment per socket class</b> (the 2026-09-17 design decision recorded on,
- * replacing an original "one document per run" draft — the identical "no lookahead across a per-class
- * dispatch" reason the per-entity-registrar precedent and {@link OpenApiFragmentGenerator}'s
- * own per-(controller &times; verb) fragments already state), written to {@code
- * META-INF/kekrop/asyncapi/<qName-with-slashes>.json} via the existing eager {@link
- * Context#registerResource(String, byte[])} — collision-free by construction, since a socket class's
- * qualified name is unique. <b>The merge into one document is explicitly NOT this class's job</b> — this
- * class only writes the per-class fragment; assembling every fragment into one document is {@code
- * kekrop-web-core}'s own concern, {@code ApiDocumentAssembler}'s. the merger was generic
- * from the start (a resource prefix, not a hardcoded one), so it needed no change to gain the AsyncAPI
- * merge later shipped ({@code ApiDocumentAssembler#assembleAsyncApi}) — the sibling that
- * scans the same {@code META-INF/kekrop/asyncapi/} prefix this class writes to, reusing the same
- * {@code FragmentScanner} unchanged and adding only a sibling {@code FragmentMerger} merge entry point.
- * The merge is therefore shipped, not deferred; this class's own fragments are the ones it merges.
+ * <p><b>One fragment per socket class</b> (WEB-HANDLER-ASYNCAPI-1), since a handler sees one class
+ * at a time: it is written to {@code META-INF/kekrop/asyncapi/<qName-with-slashes>.json} via {@link
+ * Context#registerResource(String, byte[])}, collision-free because a socket class's qualified name
+ * is unique. Merging the fragments into one document is the job of {@code kekrop-web-core}, not of
+ * this class.
  *
  * <p><b>Channel direction, from THIS APPLICATION's own point of view (AsyncAPI's own convention, not a
  * choice made here).</b> The {@code receive} operation — the application receives a message — is
@@ -86,20 +80,21 @@ import org.kekrop.model.ast.type.simple.KekropSimpleType.SimpleTypeEnum;
  * <p><b>Channel {@code parameters} covers PATH-sourced {@code @PathGroup} members only</b> — the AsyncAPI
  * channel address itself uses the identical {@code {name}} template syntax this framework's own path
  * templates already use ({@code Socket}'s own javadoc), so no translation is needed, and every {@code
- * {name}} segment gets a documented type/description straight from the bound {@code @PathGroup}
- * member(s), reusing {@link RouteTableBuilder#gatherGroupMembers}/{@link RouteTableBuilder#deriveKey}
- * directly (the same "reused, not re-derived" precedent
- * WEB-HANDLER-BINDING-8/WEB-HANDLER-GROUPS-1/WEB-HANDLER-DISPATCHER-1/WEB-HANDLER-SOCKET-1 already follow).
+ * {name}} segment gets a channel parameter with the description of the bound {@code @PathGroup}
+ * member, if it has one, and no type (WEB-HANDLER-ASYNCAPI-12), reusing {@link
+ * RouteTableBuilder#gatherGroupMembers}/{@link RouteTableBuilder#deriveKey} directly (the same
+ * "reused, not re-derived" precedent
+ * WEB-HANDLER-BINDING-8/WEB-HANDLER-GROUPS-1/WEB-HANDLER-DISPATCHER-1/WEB-HANDLER-SOCKET-1 already
+ * follow). A segment bound only by the {@code before(...)} of a connect-time interceptor is
+ * documented too: the dispatcher hands over the groups it resolved.
  * <p>
  * {@code @QueryGroup}/{@code @HeaderGroup}/{@code @CookieGroup} connect-time bindings are deliberately NOT
  * documented at the channel level — AsyncAPI's own channel-parameter mechanism only covers
  * address-template segments, and modelling a connect-time query/header/cookie binding would need this
  * document's own protocol-binding extension, out of scope.
  *
- * <p><b>Static callbacks, connection-registry state: invisible on the wire, so invisible in this
- * document too</b> (the instruction — "describe what that means for the document only
- * where it is visible to a client author; it changes nothing about the wire format"). Nothing here
- * mentions {@code static} or the framework's own connection registry; a client author never sees either.
+ * <p><b>Static callbacks and the connection registry are invisible on the wire, so invisible in
+ * this document too</b> (WEB-HANDLER-ASYNCAPI-13).
  *
  * <p><b>Build-time only, never {@code kekrop-web-core} (WEB-HANDLER-CLASSPATH-2).</b>
  * The AsyncAPI document is a JSON tree this generator composes by hand via {@link JsonWriter}, exactly
@@ -143,9 +138,25 @@ final class SocketAsyncApiGenerator {
      * it via {@link Context#registerResource(String, byte[])}.
      *
      * @param ctx the mediator for the class currently being handled, never {@code null}
+     * @throws RouteTableException if a callback's parameter or reply has a refused type: a {@code
+     *                             PatchField}, one the mapper can never read or write, or a generic
+     *                             type that grows without end
      */
     static void generate(@NotNull Context ctx) {
+        generate(ctx, Set.of());
+    }
+
+    /**
+     * As {@link #generate(Context)}, for a socket whose groups are not all bound by its callbacks: a
+     * connect-time interceptor's {@code before(...)} binds path segments too.
+     *
+     * @param ctx              the mediator for the class currently being handled, never {@code null}
+     * @param boundGroupQNames the groups {@link SocketDispatcherGenerator#generate} resolved for this class,
+     *                         never {@code null}
+     */
+    static void generate(@NotNull Context ctx, @NotNull Set<String> boundGroupQNames) {
         Objects.requireNonNull(ctx, "ctx");
+        Objects.requireNonNull(boundGroupQNames, "boundGroupQNames");
         KekropClass<?> current = ctx.currentClass();
         if (!(current instanceof KekropPlainClass socketClass)) {
             return;
@@ -208,35 +219,35 @@ final class SocketAsyncApiGenerator {
         for (List<KekropPlainMethod> methods : onMessageMethodsByLabel.values()) {
             collectPathParameters(methods, resolver, parameters);
         }
+        // After the callbacks, so that only the segments none of them binds are added here.
+        for (String qName : boundGroupQNames) {
+            collectGroupParameters(resolver.apply(qName), resolver, parameters);
+        }
 
         List<String> receiveMessageIds = new ArrayList<>();
         for (Map.Entry<String, List<KekropPlainMethod>> entry :
                 onMessageMethodsByLabel.entrySet()) {
             String label = entry.getKey();
-            // Every recipient sharing this label is dispatched the SAME raw message; the first
-            // declared
-            // method's own message-DTO parameter documents the label's payload (the scoping
-            // decision — SocketDispatcherGenerator#classifyParameters allows each recipient to
-            // declare
-            // its own DTO type independently, but a single AsyncAPI message per label is what the
-            // format
-            // itself models, and a well-formed socket class declares the same DTO for every
-            // recipient of
-            // one label in practice).
-            KekropMethodParameter dtoParameter =
-                    findMessageDtoParameter(entry.getValue().getFirst(), resolver);
-            if (dtoParameter == null) {
-                // Unreachable against a class SocketDispatcherGenerator already accepted (every
-                // @OnMessage method is guaranteed exactly one message-DTO parameter) — defensive
-                // only.
-                continue;
+            // Every recipient sharing this label is dispatched the SAME raw message, and a single
+            // AsyncAPI message per label is what the format models: the first declared method that
+            // takes a DTO documents the payload (a well-formed socket class declares the same DTO
+            // for every recipient that takes one). A label no recipient takes a DTO for is still a
+            // message a client may send (WEB-HANDLER-ASYNCAPI-6), so it is documented too.
+            KekropPlainMethod documented = entry.getValue().getFirst();
+            KekropMethodParameter dtoParameter = null;
+            for (KekropPlainMethod method : entry.getValue()) {
+                dtoParameter = findMessageDtoParameter(method, resolver);
+                if (dtoParameter != null) {
+                    documented = method;
+                    break;
+                }
             }
             String messageId = "in:" + label;
             try {
                 messages.put(
                         messageId, buildIncomingMessage(label, dtoParameter, resolver, schemas));
             } catch (OpenApiFragmentGenerator.GrowingTypeException e) {
-                throw e.at(siteOf(socketClass, entry.getValue().getFirst()));
+                throw e.at(siteOf(socketClass, documented));
             }
             receiveMessageIds.add(messageId);
         }
@@ -331,39 +342,43 @@ final class SocketAsyncApiGenerator {
             @NotNull Map<String, Object> parameters) {
         for (KekropPlainMethod method : methods) {
             for (KekropMethodParameter parameter : method.getParameterList()) {
-                if (hasAnnotationNamed(parameter.getAnnotationMap(), CLIENT_IP_QNAME)) {
-                    continue;
-                }
-                KekropClass<?> resolved = resolver.apply(parameter.getType().getName());
-                if (!(resolved instanceof KekropInterface iface)
-                        || RouteTableBuilder.groupSource(iface) != ParameterSource.PATH) {
-                    continue;
-                }
-                Map<String, RouteTableBuilder.Owned> members = new LinkedHashMap<>();
-                RouteTableBuilder.gatherGroupMembers(
-                        iface, ParameterSource.PATH, resolver, members, new HashSet<>());
-                for (RouteTableBuilder.Owned owned : members.values()) {
-                    String key =
-                            RouteTableBuilder.deriveKey(
-                                    owned.method().getName(), ParameterSource.PATH);
-                    if (parameters.containsKey(key)) {
-                        // Two distinct @PathGroup interfaces binding the same template segment name
-                        // both
-                        // read the identical raw pathVariables() entry (the connect-time
-                        // binding) — documented once, from whichever member is reached first.
-                        continue;
-                    }
-                    Map<String, Object> parameterObject = new LinkedHashMap<>();
-                    // An AsyncAPI 3.x Parameter Object has no "schema" member (2.x only): the
-                    // segment's Java
-                    // type is deliberately not written (WEB-HANDLER-ASYNCAPI-12).
-                    String doc = RouteTableBuilder.docTextOf(owned.method().getAnnotationMap());
-                    if (doc != null) {
-                        parameterObject.put("description", doc);
-                    }
-                    parameters.put(key, parameterObject);
+                // Not a group binding, even where the declared type is a group interface.
+                if (isBoundByDeclaredType(parameter, resolver)) {
+                    collectGroupParameters(
+                            resolver.apply(parameter.getType().getName()), resolver, parameters);
                 }
             }
+        }
+    }
+
+    /** Adds one channel parameter per segment a path group binds; any other type adds nothing. */
+    private static void collectGroupParameters(
+            @Nullable KekropClass<?> type,
+            @NotNull Function<String, KekropClass<?>> resolver,
+            @NotNull Map<String, Object> parameters) {
+        if (!(type instanceof KekropInterface iface)
+                || RouteTableBuilder.groupSource(iface) != ParameterSource.PATH) {
+            return;
+        }
+        Map<String, RouteTableBuilder.Owned> members = new LinkedHashMap<>();
+        RouteTableBuilder.gatherGroupMembers(
+                iface, ParameterSource.PATH, resolver, members, new HashSet<>());
+        for (RouteTableBuilder.Owned owned : members.values()) {
+            String key =
+                    RouteTableBuilder.deriveKey(owned.method().getName(), ParameterSource.PATH);
+            if (parameters.containsKey(key)) {
+                // Two bindings of one template segment read the identical raw pathVariables() entry
+                // (the connect-time binding) — documented once, from whichever is reached first.
+                continue;
+            }
+            Map<String, Object> parameterObject = new LinkedHashMap<>();
+            // An AsyncAPI 3.x Parameter Object has no "schema" member (2.x only): the segment's
+            // Java type is deliberately not written (WEB-HANDLER-ASYNCAPI-12).
+            String doc = RouteTableBuilder.docTextOf(owned.method().getAnnotationMap());
+            if (doc != null) {
+                parameterObject.put("description", doc);
+            }
+            parameters.put(key, parameterObject);
         }
     }
 
@@ -373,44 +388,53 @@ final class SocketAsyncApiGenerator {
     @Nullable
     private static KekropMethodParameter findMessageDtoParameter(
             @NotNull KekropPlainMethod method, @NotNull Function<String, KekropClass<?>> resolver) {
-        // Mirrors SocketDispatcherGenerator#classifyParameters' own "neither @ClientIp nor a
-        // resolvable
-        // group interface" rule for identifying the one message-DTO parameter — never re-validated
-        // here
-        // (this generator runs only once that method has already passed classifyParameters' own
-        // checks).
+        // The dispatcher has already accepted the class, so the one parameter the server does not
+        // make, if there is one, is the message DTO.
         for (KekropMethodParameter parameter : method.getParameterList()) {
-            if (hasAnnotationNamed(parameter.getAnnotationMap(), CLIENT_IP_QNAME)) {
-                continue;
+            if (isReadFromMessage(parameter, resolver)) {
+                return parameter;
             }
-            KekropClass<?> resolved = resolver.apply(parameter.getType().getName());
-            if (resolved instanceof KekropInterface iface
-                    && RouteTableBuilder.groupSource(iface) != null) {
-                continue;
-            }
-            return parameter;
         }
         return null;
     }
 
     /**
+     * Whether {@code parameter}'s value is read from the message. It is not when the server makes the
+     * value itself: a {@code @ClientIp}, the connection, an interceptor's value or a group
+     * (WEB-HANDLER-SOCKET-9).
+     */
+    private static boolean isReadFromMessage(
+            @NotNull KekropMethodParameter parameter,
+            @NotNull Function<String, KekropClass<?>> resolver) {
+        return isBoundByDeclaredType(parameter, resolver)
+                && !(resolver.apply(parameter.getType().getName()) instanceof KekropInterface iface
+                        && RouteTableBuilder.groupSource(iface) != null);
+    }
+
+    /**
+     * Whether {@code parameter}'s declared type says what it binds: a path group or the message DTO. It
+     * does not for a {@code @ClientIp}, the connection or an interceptor's value.
+     */
+    private static boolean isBoundByDeclaredType(
+            @NotNull KekropMethodParameter parameter,
+            @NotNull Function<String, KekropClass<?>> resolver) {
+        return !hasAnnotationNamed(parameter.getAnnotationMap(), CLIENT_IP_QNAME)
+                && !SocketDispatcherGenerator.isConnection(parameter)
+                && RouteTableBuilder.findInterceptorMarkerAnnotation(
+                                parameter.getAnnotationMap(), resolver)
+                        == null;
+    }
+
+    /**
      * Refuses a message DTO that reaches a type the mapper can never read (WEB-HANDLER-BODYTYPES-5). A
-     * {@code @ClientIp}, a group and an interceptor's value are produced by the server and are not judged.
+     * parameter not read from the message ({@link #isReadFromMessage}) is not judged.
      */
     private static void checkMessageTypes(
             @NotNull String site,
             @NotNull KekropPlainMethod method,
             @NotNull Function<String, KekropClass<?>> resolver) {
         for (KekropMethodParameter parameter : method.getParameterList()) {
-            boolean serverMade =
-                    hasAnnotationNamed(parameter.getAnnotationMap(), CLIENT_IP_QNAME)
-                            || RouteTableBuilder.findInterceptorMarkerAnnotation(
-                                            parameter.getAnnotationMap(), resolver)
-                                    != null
-                            || resolver.apply(parameter.getType().getName())
-                                            instanceof KekropInterface iface
-                                    && RouteTableBuilder.groupSource(iface) != null;
-            if (!serverMade) {
+            if (isReadFromMessage(parameter, resolver)) {
                 BodyTypeRefusals.checkRequest(site, parameter.getType(), resolver);
             }
         }
@@ -419,7 +443,7 @@ final class SocketAsyncApiGenerator {
     @NotNull
     private static Map<String, Object> buildIncomingMessage(
             @NotNull String label,
-            @NotNull KekropMethodParameter dtoParameter,
+            @Nullable KekropMethodParameter dtoParameter,
             @NotNull Function<String, KekropClass<?>> resolver,
             @NotNull Map<String, Object> schemas) {
         Map<String, Object> message = new LinkedHashMap<>();
@@ -429,6 +453,10 @@ final class SocketAsyncApiGenerator {
                 "The incoming JSON object's own \"type\" field must equal "
                         + jsonQuote(label)
                         + " for this message to reach its declared @OnMessage callback(s).");
+        if (dtoParameter == null) {
+            message.put("payload", Map.of("type", "object"));
+            return message;
+        }
         KekropType type = dtoParameter.getType();
         message.put("payload", OpenApiFragmentGenerator.kekropTypeSchema(type, resolver, schemas));
         Object specimen = OpenApiFragmentGenerator.specimenForType(type, resolver, false);

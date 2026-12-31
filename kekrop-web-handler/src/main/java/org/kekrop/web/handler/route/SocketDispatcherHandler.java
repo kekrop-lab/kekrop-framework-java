@@ -16,16 +16,11 @@ import org.kekrop.web.Socket;
  * mirror here, since HTTP's seven-thin-handler shape exists only because HTTP has seven independent
  * verb-trigger annotations, a fact that does not hold for the socket half at all.
  *
- * <p><b>Two independent generators, one dispatch.</b> The engine's "one annotation, one
- * handler" rule (architecture invariant) means the AsyncAPI documentation generator ({@link
- * SocketAsyncApiGenerator}) cannot own a second {@code Handler} of its own the way the HTTP half's
- * {@code GetOpenApiHandler}/{@code GetDispatcherHandler} pair does — HTTP has seven independent
- * verb-trigger annotations to split codegen from documentation across, {@code @Socket} has exactly one.
- * This method therefore calls both generators directly, dispatcher first: {@link
- * SocketDispatcherGenerator} is the generator {@code @Socket} was originally wired for and
- * stays untouched, its own build-time checks (static callbacks, unique recipients, path
- * template consistency, ...) run unchanged and first, so {@link SocketAsyncApiGenerator} only ever
- * documents a class that has already passed them.
+ * <p><b>Two generators, one dispatch.</b> The engine's "one annotation, one handler" rule
+ * (architecture invariant) gives {@code @Socket} one {@code Handler}, so this class calls both
+ * generators, {@link SocketDispatcherGenerator} first: its build-time checks refuse a bad class
+ * before anything documents it, and the groups it resolved are handed to {@link
+ * SocketAsyncApiGenerator} ({@code WEB-HANDLER-ASYNCAPI-1}).
  */
 @AutoService(Handler.class)
 public final class SocketDispatcherHandler implements Handler {
@@ -38,7 +33,6 @@ public final class SocketDispatcherHandler implements Handler {
 
     @Override
     public void handle(@NotNull Context ctx) {
-        SocketDispatcherGenerator.generate(ctx);
-        SocketAsyncApiGenerator.generate(ctx);
+        SocketAsyncApiGenerator.generate(ctx, SocketDispatcherGenerator.generate(ctx));
     }
 }

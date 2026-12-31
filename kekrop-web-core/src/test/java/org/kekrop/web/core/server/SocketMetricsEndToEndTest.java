@@ -27,6 +27,8 @@ import org.kekrop.web.core.config.KekropWebConfig;
  * of {@link WebMetricsEndToEndTest}. Every assertion is a DELTA against a baseline read before the
  * exercised action, never an absolute value — {@link KekropMetrics#scrape()} is a JVM-wide, cumulative
  * registry every other test in this module also writes to.
+ *
+ * <p>Pins {@code WEB-CORE-METRICS-6}, {@code WEB-CORE-SOCKET-21}, {@code WEB-CORE-SOCKET-23}.
  */
 class SocketMetricsEndToEndTest {
 
@@ -90,6 +92,64 @@ class SocketMetricsEndToEndTest {
         assertThat(awaitValue("ws_messages_out_total", outBefore + 1.0, 2_000)).isTrue();
 
         close(socket);
+    }
+
+    @Test
+    void aServerCloseLowersTheOpenConnectionsAtTheCallAndOnlyOnce() throws Exception {
+        String address = "/echo/metrics-server-close";
+        EndToEndSocketRegistrar.Probe probe = probe(address);
+        double baseline = currentValue("ws_connections_active");
+        try (RawWebSocketClient raw = RawWebSocketClient.connect(web.port(), address)) {
+            raw.read(); // the welcome message from onOpen
+            KekropSocketConnection connection = probe.opened.get(10, TimeUnit.SECONDS);
+            assertThat(currentValue("ws_connections_active")).isEqualTo(baseline + 1.0);
+
+            connection.close(4000, "done");
+
+            // The client has not answered, so the connection has not ended yet.
+            assertThat(currentValue("ws_connections_active")).isEqualTo(baseline);
+            raw.read(); // the close frame
+            raw.sendClose(4000);
+            assertThat(probe.closed.await(10, TimeUnit.SECONDS)).isTrue();
+            assertThat(currentValue("ws_connections_active")).isEqualTo(baseline);
+        } finally {
+            EndToEndSocketRegistrar.PROBES.remove(address);
+        }
+    }
+
+    @Test
+    void aSendAfterAServerCloseIsNotCountedAndALateClientMessageStillCountsAsReceived()
+            throws Exception {
+        String address = "/echo/metrics-after-close";
+        EndToEndSocketRegistrar.Probe probe = probe(address);
+        CapturingLog log = new CapturingLog();
+        try (RawWebSocketClient raw = RawWebSocketClient.connect(web.port(), address)) {
+            raw.read(); // the welcome message from onOpen
+            KekropSocketConnection connection = probe.opened.get(10, TimeUnit.SECONDS);
+            double inBefore = currentValue("ws_messages_in_total");
+            double outBefore = currentValue("ws_messages_out_total");
+
+            connection.close(4000, "done");
+            connection.send("after-close");
+            KekropWeb.address(address).send("to-the-address");
+            raw.read(); // the close frame
+            raw.sendText("late");
+            raw.sendClose(4000);
+            assertThat(probe.closed.await(10, TimeUnit.SECONDS)).isTrue();
+
+            assertThat(currentValue("ws_messages_out_total")).isEqualTo(outBefore);
+            assertThat(currentValue("ws_messages_in_total")).isEqualTo(inBefore + 1.0);
+            assertThat(probe.received).isEmpty();
+            assertThat(log.warnings).noneMatch(line -> line.contains(address));
+        } finally {
+            EndToEndSocketRegistrar.PROBES.remove(address);
+        }
+    }
+
+    private static EndToEndSocketRegistrar.@NotNull Probe probe(@NotNull String address) {
+        EndToEndSocketRegistrar.Probe probe = new EndToEndSocketRegistrar.Probe();
+        EndToEndSocketRegistrar.PROBES.put(address, probe);
+        return probe;
     }
 
     @SuppressWarnings("BusyWait")

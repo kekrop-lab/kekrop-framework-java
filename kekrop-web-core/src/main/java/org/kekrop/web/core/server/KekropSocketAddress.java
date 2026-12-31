@@ -7,7 +7,9 @@ import org.jetbrains.annotations.NotNull;
  * A handle to every connection currently open on one socket address — returned by {@link
  * KekropWeb#address(String)}, the single mechanism behind both {@code @ToAddress} and unsolicited
  * sending: an event born outside any message (an HTTP request, a timer, an admin action) is an explicit
- * service call, not a parameter, e.g. {@code KekropWeb.address("/game/" + cid).send(event)}.
+ * service call, not a parameter, e.g. {@code KekropWeb.address("/game/" + cid).send(event)}. A
+ * connection the server has closed is no longer part of the address, even before it has ended
+ * ({@code WEB-CORE-SOCKET-22}).
  *
  * <p>Deliberately a thin, immediate handle rather than a stored reference: {@link #send(Object)} always
  * reads the CURRENT connection set at call time — see {@link SocketConnectionRegistry#connectionsAt}. A
@@ -38,13 +40,16 @@ public final class KekropSocketAddress {
 
     /**
      * Sends {@code body} to every connection currently open on this address, each serialized via {@link
-     * org.kekrop.web.core.json.KekropJson} independently (a send failure to one connection is logged by
-     * that connection's own underlying transport and never stops the broadcast from reaching the
-     * others). Sending to an address with no open connections is a no-op, never a failure — there is
-     * nobody to fail to reach.
+     * org.kekrop.web.core.json.KekropJson} independently (a failure to transmit to one connection
+     * is logged and never stops the broadcast from reaching the others; a body that cannot be
+     * serialized fails in the caller instead). Sending to an address with no open connections is a
+     * no-op, never a failure — there is nobody to fail to reach.
      *
      * @param body the value to serialize and send, never {@code null}
-     * @throws NullPointerException if {@code body} is {@code null}
+     * @throws NullPointerException                              if {@code body} is {@code null}
+     * @throws org.kekrop.web.core.json.KekropJsonWriteException if {@code body} cannot be
+     *                                                           serialized and the address has a
+     *                                                           connection
      */
     public void send(@NotNull Object body) {
         Objects.requireNonNull(body, "body must not be null");

@@ -2050,6 +2050,200 @@ class SocketDispatcherGeneratorTest {
         assertThat(catchTypesIn(onConnect)).containsExactly("com/example/RefusedWith403");
     }
 
+    // === keep-alive members of @Socket
+    // ===========================================================================
+
+    // Pins WEB-HANDLER-SOCKET-20.
+    @Test
+    @DisplayName(
+            "a pingIntervalSeconds above 0 gives the dispatcher a keep-alive with the written values, an "
+                    + "unwritten member having its default")
+    void aPingIntervalAboveZeroGivesAKeepAliveWithTheValuesOfSocket(@TempDir Path dir)
+            throws Exception {
+        List<Map<String, Integer>> written =
+                List.of(
+                        Map.of("pingIntervalSeconds", 1),
+                        Map.of("pingIntervalSeconds", 2, "pongTimeoutSeconds", 7),
+                        Map.of("pingIntervalSeconds", 3, "pongTimeoutCloseCode", 4123),
+                        Map.of(
+                                "pingIntervalSeconds", 30,
+                                "pongTimeoutSeconds", 1,
+                                "pongTimeoutCloseCode", 1000),
+                        Map.of("pingIntervalSeconds", 1, "pongTimeoutCloseCode", 3000),
+                        Map.of("pingIntervalSeconds", 1, "pongTimeoutCloseCode", 4999));
+        List<List<Integer>> expected =
+                List.of(
+                        List.of(1, 10, 4408),
+                        List.of(2, 7, 4408),
+                        List.of(3, 10, 4123),
+                        List.of(30, 1, 1000),
+                        List.of(1, 10, 3000),
+                        List.of(1, 10, 4999));
+
+        for (int i = 0; i < written.size(); i++) {
+            List<Integer> keepAlive = generatedKeepAlive(dir.resolve("case" + i), written.get(i));
+
+            assertThat(keepAlive).as("%s", written.get(i)).isEqualTo(expected.get(i));
+        }
+    }
+
+    // Pins WEB-HANDLER-SOCKET-21.
+    @Test
+    @DisplayName(
+            "a socket that writes none of the keep-alive members, or only pingIntervalSeconds = 0, builds and "
+                    + "asks for no keep-alive")
+    void withoutAPingIntervalAboveZeroThereIsNoKeepAlive(@TempDir Path dir) throws Exception {
+        List<Integer> unwritten = generatedKeepAlive(dir.resolve("unwritten"), Map.of());
+        List<Integer> zero =
+                generatedKeepAlive(dir.resolve("zero"), Map.of("pingIntervalSeconds", 0));
+
+        assertThat(unwritten).isNull();
+        assertThat(zero).isNull();
+    }
+
+    // Pins WEB-HANDLER-SOCKET-22.
+    @Test
+    @DisplayName(
+            "a negative pingIntervalSeconds is a build ERROR naming the class, the member and the allowed values")
+    void aNegativePingIntervalIsABuildError() {
+        assertKeepAliveRefused(
+                Map.of("pingIntervalSeconds", -1), "pingIntervalSeconds", "0 or above");
+    }
+
+    // Pins WEB-HANDLER-SOCKET-23.
+    @Test
+    @DisplayName(
+            "a pongTimeoutSeconds of 0 or -1 is a build ERROR naming the class, the member and the allowed values")
+    void aPongTimeoutBelowOneIsABuildError() {
+        for (int seconds : new int[] {0, -1}) {
+            assertKeepAliveRefused(
+                    Map.of("pingIntervalSeconds", 1, "pongTimeoutSeconds", seconds),
+                    "pongTimeoutSeconds",
+                    "1 or above");
+        }
+    }
+
+    // Pins WEB-HANDLER-SOCKET-24.
+    @Test
+    @DisplayName(
+            "a pongTimeoutCloseCode other than 1000 and 3000 to 4999 is a build ERROR naming the class, the "
+                    + "member and the allowed values")
+    void aCloseCodeAKeepAliveDoesNotAcceptIsABuildError() {
+        for (int code : new int[] {-1, 0, 999, 1001, 2999, 5000}) {
+            assertKeepAliveRefused(
+                    Map.of("pingIntervalSeconds", 1, "pongTimeoutCloseCode", code),
+                    "pongTimeoutCloseCode",
+                    "1000",
+                    "3000 to 4999");
+        }
+    }
+
+    // Pins WEB-HANDLER-SOCKET-25.
+    @Test
+    @DisplayName(
+            "pongTimeoutSeconds or pongTimeoutCloseCode written without a pingIntervalSeconds above 0, the "
+                    + "default value included, is a build ERROR saying that pingIntervalSeconds has to be set")
+    void aTimeOrACodeWithoutAPingIntervalIsABuildError() {
+        Map<String, Integer> others =
+                Map.of("pongTimeoutSeconds", 10, "pongTimeoutCloseCode", 4408);
+
+        for (Map.Entry<String, Integer> member : others.entrySet()) {
+            for (boolean zeroWritten : new boolean[] {false, true}) {
+                Map<String, Integer> written = new HashMap<>();
+                written.put(member.getKey(), member.getValue());
+                if (zeroWritten) {
+                    written.put("pingIntervalSeconds", 0);
+                }
+
+                assertThatThrownBy(() -> generateKeepAliveSocket(written))
+                        .as("%s", written)
+                        .isInstanceOf(RouteTableException.class)
+                        .hasMessageContaining("com.example.AliveSocket")
+                        .hasMessageContaining(member.getKey())
+                        .message()
+                        .containsPattern(
+                                "pingIntervalSeconds\\b.{0,60}\\bset\\b|\\bset\\b.{0,60}"
+                                        + "\\bpingIntervalSeconds\\b");
+            }
+        }
+    }
+
+    // Pins WEB-HANDLER-SOCKET-23, WEB-HANDLER-SOCKET-24.
+    @Test
+    @DisplayName(
+            "a bad pongTimeoutSeconds or pongTimeoutCloseCode written without a pingIntervalSeconds above 0 "
+                    + "names the allowed values")
+    void aBadTimeOrCodeWithoutAPingIntervalNamesTheAllowedValues() {
+        assertKeepAliveRefused(Map.of("pongTimeoutSeconds", 0), "pongTimeoutSeconds", "1 or above");
+        assertKeepAliveRefused(
+                Map.of("pingIntervalSeconds", 0, "pongTimeoutCloseCode", 1001),
+                "pongTimeoutCloseCode",
+                "1000",
+                "3000 to 4999");
+    }
+
+    private static void assertKeepAliveRefused(
+            @NotNull Map<String, Integer> written, @NotNull String... named) {
+        var refusal =
+                assertThatThrownBy(() -> generateKeepAliveSocket(written))
+                        .as("%s", written)
+                        .isInstanceOf(RouteTableException.class)
+                        .hasMessageContaining("com.example.AliveSocket");
+        for (String part : named) {
+            refusal.hasMessageContaining(part);
+        }
+    }
+
+    private static void generateKeepAliveSocket(@NotNull Map<String, Integer> members) {
+        SocketDispatcherGenerator.generate(new FakeContext(keepAliveSocket(members)));
+    }
+
+    /** A socket class at {@code /alive} whose {@code @Socket} writes exactly {@code members}. */
+    @NotNull
+    private static KekropPlainClass keepAliveSocket(@NotNull Map<String, Integer> members) {
+        KekropAnnotationBuilder socket =
+                new KekropAnnotationBuilder(complexType("org.kekrop.web.Socket"))
+                        .withParameter("value", complexType(STRING_TYPE_QNAME), "/alive");
+        members.forEach((name, value) -> socket.withParameter(name, intType(), value));
+        return new KekropPlainClassBuilder("com.example.AliveSocket")
+                .withAccessLevel(AccessLevel.PUBLIC)
+                .withAnnotation(socket.build())
+                .withMethod(onOpenMethod("welcome", null))
+                .build();
+    }
+
+    /**
+     * Generates, verifies and loads the dispatcher of {@link #keepAliveSocket} and returns what its
+     * {@code keepAlive()} answers: interval, time without an answer and close code, or {@code null}.
+     */
+    private static List<Integer> generatedKeepAlive(
+            @NotNull Path dir, @NotNull Map<String, Integer> members) throws Exception {
+        KekropPlainClass socketClass = keepAliveSocket(members);
+        Files.createDirectories(dir);
+        Harness h = new Harness(dir);
+        h.writeAndVerify(socketClass);
+        h.generate(socketClass);
+        h.buildWriteAndVerifyGenerated();
+        h.loadAll();
+        Object dispatcher =
+                h.invokeRegistrarAndSelect(
+                        "com.example.AliveSocket$KekropSocketRegistrar", "/alive");
+
+        Object keepAlive =
+                Class.forName("org.kekrop.web.core.server.KekropSocketHandler", true, h.loader)
+                        .getMethod("keepAlive")
+                        .invoke(dispatcher);
+
+        if (keepAlive == null) {
+            return null;
+        }
+        List<Integer> values = new ArrayList<>();
+        for (String component : List.of("intervalSeconds", "pongTimeoutSeconds", "closeCode")) {
+            values.add((Integer) keepAlive.getClass().getMethod(component).invoke(keepAlive));
+        }
+        return values;
+    }
+
     // === fixture helpers
     // ===================================================================================
 
@@ -3702,6 +3896,506 @@ class SocketDispatcherGeneratorTest {
         return exceptionBuilder.build();
     }
 
+    // === the connection parameter ===============================================================
+
+    // Pins WEB-SOCKET-15, WEB-SOCKET-16, WEB-HANDLER-SOCKET-8.
+    @Test
+    @DisplayName(
+            "a connection parameter at any position beside path, interceptor, client address and message "
+                    + "DTO receives, in every callback, the connection that callback was called with, and the "
+                    + "connection is not put into the bindings attachment")
+    void everyCallbackReceivesTheConnectionItWasCalledWithAtAnyPosition(@TempDir Path dir)
+            throws Exception {
+        Map<String, String> sources = new java.util.LinkedHashMap<>();
+        sources.put(
+                "com.example.KeepPath",
+                """
+                package com.example;
+                @org.kekrop.web.PathGroup
+                public interface KeepPath {
+                    long id();
+                }
+                """);
+        sources.put(
+                "com.example.Auth",
+                """
+                package com.example;
+                import java.lang.annotation.ElementType;
+                import java.lang.annotation.Retention;
+                import java.lang.annotation.RetentionPolicy;
+                import java.lang.annotation.Target;
+                @Target(ElementType.PARAMETER)
+                @Retention(RetentionPolicy.CLASS)
+                @org.kekrop.web.Intercepts(AuthInterceptor.class)
+                public @interface Auth {
+                }
+                """);
+        sources.put(
+                "com.example.AuthInterceptor",
+                """
+                package com.example;
+                public final class AuthInterceptor implements org.kekrop.web.Interceptor<String> {
+                    public String before() {
+                        return "alice";
+                    }
+                }
+                """);
+        sources.put(
+                "com.example.Note",
+                """
+                package com.example;
+                import org.jetbrains.annotations.NotNull;
+                public record Note(@NotNull String text) {
+                }
+                """);
+        sources.put(
+                "com.example.KeepSocket",
+                """
+                package com.example;
+                import java.util.List;
+                import java.util.concurrent.CopyOnWriteArrayList;
+                import org.jetbrains.annotations.NotNull;
+                import org.kekrop.web.*;
+                import org.kekrop.web.core.server.KekropSocketConnection;
+                @Socket("/keep/{id}")
+                public final class KeepSocket {
+                    public static final List<Object> OPENED = new CopyOnWriteArrayList<>();
+                    public static final List<Object> NOTED = new CopyOnWriteArrayList<>();
+                    public static final List<Object> CLOSED = new CopyOnWriteArrayList<>();
+                    public static final List<String> BOUND = new CopyOnWriteArrayList<>();
+
+                    @OnOpen
+                    public static void opened(@NotNull KekropSocketConnection connection,
+                            @NotNull KeepPath path, @Auth @NotNull String user,
+                            @ClientIp @NotNull String ip) {
+                        OPENED.add(connection);
+                        BOUND.add("open " + path.id() + " " + user + " " + ip);
+                    }
+
+                    @OnMessage("note")
+                    public static void noted(@Auth @NotNull String user, @NotNull KeepPath path,
+                            @NotNull KekropSocketConnection connection, @NotNull Note note,
+                            @ClientIp @NotNull String ip) {
+                        NOTED.add(connection);
+                        BOUND.add("note " + path.id() + " " + user + " " + ip + " " + note.text());
+                    }
+
+                    @OnClose
+                    public static void closed(@ClientIp @NotNull String ip, @NotNull KeepPath path,
+                            @Auth @NotNull String user, @NotNull KekropSocketConnection connection) {
+                        CLOSED.add(connection);
+                        BOUND.add("close " + path.id() + " " + user + " " + ip);
+                    }
+                }
+                """);
+        CompiledSocket socket = compiledSocket(dir, sources, "com.example.KeepSocket", "/keep/7");
+        Harness h = socket.harness();
+        Object request = h.newRequest(Map.of("id", "7"));
+        Map<Object, Object> produced =
+                h.acceptedInterceptorValues(h.callOnConnect(socket.dispatcher(), request));
+        List<Object> sent = new ArrayList<>();
+        Object first = h.newConnection("/keep/7", sent::add);
+        Object second = h.newConnection("/keep/7", sent::add);
+        h.attachInterceptorValues(first, produced);
+        h.attachInterceptorValues(second, produced);
+
+        h.callOnOpen(socket.dispatcher(), first, request);
+        h.callOnOpen(socket.dispatcher(), second, request);
+        h.callOnMessage(socket.dispatcher(), second, "{\"type\":\"note\",\"text\":\"b\"}");
+        h.callOnMessage(socket.dispatcher(), first, "{\"type\":\"note\",\"text\":\"a\"}");
+        h.callOnClose(socket.dispatcher(), second);
+
+        assertThat(sent).as("no error frame").isEmpty();
+        assertThat(socket.staticList("OPENED")).containsExactly(first, second);
+        assertThat(socket.staticList("NOTED")).containsExactly(second, first);
+        assertThat(socket.staticList("CLOSED")).containsExactly(second);
+        assertThat(socket.staticList("BOUND"))
+                .containsExactly(
+                        "open 7 alice 127.0.0.1",
+                        "open 7 alice 127.0.0.1",
+                        "note 7 alice 127.0.0.1 b",
+                        "note 7 alice 127.0.0.1 a",
+                        "close 7 alice 127.0.0.1");
+        Map<?, ?> bindings = h.bindingsOf(first);
+        assertThat(bindings).isNotEmpty();
+        assertThat(bindings.values().stream().anyMatch(value -> value == first))
+                .as("the connection is not stored among the bindings")
+                .isFalse();
+    }
+
+    // Pins WEB-HANDLER-SOCKET-15, WEB-HANDLER-SOCKET-9.
+    @Test
+    @DisplayName(
+            "on @OnMessage the connection parameter before or after the message DTO leaves the DTO read and "
+                    + "checked as without it, and a method with the connection alone has no message DTO")
+    void theConnectionParameterIsNotTheMessageDtoOfAnOnMessageCallback(@TempDir Path dir)
+            throws Exception {
+        CompiledSocket socket = talkSocket(dir);
+        Harness h = socket.harness();
+        List<Object> sent = new ArrayList<>();
+        Object connection = h.newConnection("/talk", sent::add);
+
+        h.callOnMessage(socket.dispatcher(), connection, "{\"type\":\"dtoFirst\",\"text\":\"a\"}");
+        h.callOnMessage(socket.dispatcher(), connection, "{\"type\":\"dtoLast\",\"text\":\"b\"}");
+        h.callOnMessage(socket.dispatcher(), connection, "{\"type\":\"bare\"}");
+        h.callOnMessage(socket.dispatcher(), connection, "{\"type\":\"dtoLast\"}");
+
+        assertThat(sent).hasSize(4);
+        assertThat(sent.subList(0, 3))
+                .extracting(reply -> frameOf(reply).get("text"))
+                .containsExactly("a", "b", "bare");
+        assertViolationFrame(sent.get(3), "text");
+        assertThat(socket.staticList("SEEN"))
+                .as("the message with a missing member is not delivered")
+                .containsExactly(connection, connection, connection);
+    }
+
+    // Pins WEB-SOCKET-18.
+    @Test
+    @DisplayName(
+            "a callback that takes its connection sends its return value to the sender with @ToSender and "
+                    + "sends nothing without a recipient marker")
+    void takingTheConnectionDoesNotChangeWhatTheReturnValueSends(@TempDir Path dir)
+            throws Exception {
+        CompiledSocket socket = talkSocket(dir);
+        Harness h = socket.harness();
+        List<Object> sent = new ArrayList<>();
+        Object connection = h.newConnection("/talk", sent::add);
+
+        h.callOnMessage(socket.dispatcher(), connection, "{\"type\":\"silent\"}");
+        h.callOnMessage(socket.dispatcher(), connection, "{\"type\":\"bare\"}");
+
+        assertThat(socket.staticList("SEEN")).containsExactly(connection, connection);
+        assertThat(sent).extracting(reply -> frameOf(reply).get("text")).containsExactly("bare");
+    }
+
+    // Pins WEB-SOCKET-19.
+    @Test
+    @DisplayName(
+            "a callback that closes its own connection and returns a value sends nothing to it and no error "
+                    + "frame")
+    void aCallbackThatClosedItsOwnConnectionSendsNothingMoreToIt(@TempDir Path dir)
+            throws Exception {
+        CompiledSocket socket = talkSocket(dir);
+        Harness h = socket.harness();
+        List<Object> sent = new ArrayList<>();
+        List<String> closes = new ArrayList<>();
+        Object connection = h.newConnection("/talk", sent::add, closes);
+
+        h.callOnMessage(socket.dispatcher(), connection, "{\"type\":\"logout\"}");
+
+        assertThat(closes).containsExactly("4000 bye");
+        assertThat(sent).isEmpty();
+    }
+
+    // Pins WEB-SOCKET-17.
+    @Test
+    @DisplayName("a connection kept from @OnOpen is sent to and closed later from another thread")
+    void aKeptConnectionIsSentToAndClosedLaterFromAnotherThread(@TempDir Path dir)
+            throws Exception {
+        CompiledSocket socket = talkSocket(dir);
+        Harness h = socket.harness();
+        List<Object> sent = new java.util.concurrent.CopyOnWriteArrayList<>();
+        List<String> closes = new java.util.concurrent.CopyOnWriteArrayList<>();
+        Object connection = h.newConnection("/talk", sent::add, closes);
+        h.callOnOpen(socket.dispatcher(), connection, h.newRequest(Map.of()));
+        assertThat(socket.staticList("SEEN")).containsExactly(connection);
+        Object kept = socket.staticList("SEEN").getFirst();
+
+        java.util.concurrent.CompletableFuture.runAsync(
+                        () -> {
+                            try {
+                                kept.getClass()
+                                        .getMethod("send", Object.class)
+                                        .invoke(kept, "later");
+                                kept.getClass()
+                                        .getMethod("close", int.class, String.class)
+                                        .invoke(kept, 4401, "Session expired");
+                            } catch (ReflectiveOperationException e) {
+                                throw new AssertionError(e);
+                            }
+                        })
+                .get(5, java.util.concurrent.TimeUnit.SECONDS);
+
+        assertThat(sent).containsExactly("later");
+        assertThat(closes).containsExactly("4401 Session expired");
+    }
+
+    @Test
+    @DisplayName("two connection parameters of one method receive the same instance")
+    void twoConnectionParametersReceiveTheSameInstance(@TempDir Path dir) throws Exception {
+        CompiledSocket socket = talkSocket(dir);
+        Harness h = socket.harness();
+        List<Object> sent = new ArrayList<>();
+        Object connection = h.newConnection("/talk", sent::add);
+
+        h.callOnMessage(socket.dispatcher(), connection, "{\"type\":\"twice\"}");
+
+        assertThat(sent).isEmpty();
+        assertThat(socket.staticList("SEEN")).containsExactly(connection, connection);
+    }
+
+    // Pins WEB-HANDLER-SOCKET-19.
+    @Test
+    @DisplayName(
+            "the build error for an unbindable @OnOpen, @OnMessage or @OnClose parameter names "
+                    + "KekropSocketConnection among the allowed parameters")
+    void theErrorForAnUnbindableCallbackParameterNamesTheConnection() {
+        for (String event : List.of("OnOpen", "OnMessage", "OnClose")) {
+            KekropPlainMethodBuilder bad =
+                    new KekropPlainMethodBuilder("bad")
+                            .withReturnType(voidType())
+                            .withAccessLevel(AccessLevel.PUBLIC)
+                            .withModifier(KekropModifier.STATIC)
+                            .withOwnClass(dummyOwner())
+                            .withStatement(new ReturnStatementBuilder().build());
+            if (event.equals("OnMessage")) {
+                bad.withAnnotation(
+                        new KekropAnnotationBuilder(complexType("org.kekrop.web.OnMessage"))
+                                .withParameter("value", complexType(STRING_TYPE_QNAME), "bad")
+                                .build());
+                bad.withParameter(
+                        new KekropMethodParameterBuilder(
+                                        "message", complexType("com.example.MoveMessage"))
+                                .build());
+            } else {
+                bad.withAnnotation(annotation("org.kekrop.web." + event));
+            }
+            bad.withParameter(new KekropMethodParameterBuilder("weird", intType()).build());
+            KekropPlainClass socketClass =
+                    socketClassOf("com.example.Unbindable", "/x", bad.build());
+
+            assertThatThrownBy(
+                            () -> SocketDispatcherGenerator.generate(new FakeContext(socketClass)))
+                    .as(event)
+                    .isInstanceOf(RouteTableException.class)
+                    .hasMessageContaining("weird")
+                    .hasMessageContaining("cannot be bound")
+                    .hasMessageContaining("KekropSocketConnection");
+        }
+    }
+
+    // Pins WEB-HANDLER-SOCKET-18.
+    @Test
+    @DisplayName(
+            "a KekropSocketConnection parameter of a connect-time interceptor's before() is a build ERROR")
+    void aConnectionParameterOfAConnectTimeInterceptorIsABuildError(@TempDir Path dir)
+            throws Exception {
+        Map<String, String> sources = new java.util.LinkedHashMap<>();
+        sources.put(
+                "com.example.Peek",
+                """
+                package com.example;
+                import java.lang.annotation.ElementType;
+                import java.lang.annotation.Retention;
+                import java.lang.annotation.RetentionPolicy;
+                import java.lang.annotation.Target;
+                @Target(ElementType.PARAMETER)
+                @Retention(RetentionPolicy.CLASS)
+                @org.kekrop.web.Intercepts(PeekInterceptor.class)
+                public @interface Peek {
+                }
+                """);
+        sources.put(
+                "com.example.PeekInterceptor",
+                """
+                package com.example;
+                import org.kekrop.web.core.server.KekropSocketConnection;
+                public final class PeekInterceptor implements org.kekrop.web.Interceptor<String> {
+                    public String before(KekropSocketConnection early) {
+                        return "x";
+                    }
+                }
+                """);
+        sources.put(
+                "com.example.PeekSocket",
+                """
+                package com.example;
+                @org.kekrop.web.Socket("/peek")
+                public final class PeekSocket {
+                    @org.kekrop.web.OnOpen
+                    public static void opened(@Peek String value) {
+                    }
+                }
+                """);
+        Map<String, KekropClass<?>> models = compileModels(dir, sources);
+        KekropPlainClass socketClass = (KekropPlainClass) models.get("com.example.PeekSocket");
+        Harness h = new Harness(dir);
+        h.addRealClassToUniverse(org.kekrop.web.core.server.KekropSocketConnection.class);
+
+        assertThatThrownBy(() ->
+                        h.generate(socketClass, models.values().toArray(new KekropClass<?>[0])))
+                .isInstanceOf(RouteTableException.class)
+                .hasMessageContaining("org.kekrop.web.core.server.KekropSocketConnection")
+                .hasMessageContaining("cannot be bound at connect time");
+    }
+
+    /**
+     * {@code TalkSocket}: callbacks that record the connection they receive in {@code SEEN}, one per
+     * shape the tests above need.
+     */
+    @NotNull
+    private static CompiledSocket talkSocket(@NotNull Path dir) throws Exception {
+        Map<String, String> sources = new java.util.LinkedHashMap<>();
+        sources.put(
+                "com.example.Note",
+                """
+                package com.example;
+                import org.jetbrains.annotations.NotNull;
+                public record Note(@NotNull String text) {
+                }
+                """);
+        sources.put(
+                "com.example.Reply",
+                """
+                package com.example;
+                import org.jetbrains.annotations.NotNull;
+                public record Reply(@NotNull String text) {
+                }
+                """);
+        sources.put(
+                "com.example.TalkSocket",
+                """
+                package com.example;
+                import java.util.List;
+                import java.util.concurrent.CopyOnWriteArrayList;
+                import org.jetbrains.annotations.NotNull;
+                import org.kekrop.web.*;
+                import org.kekrop.web.core.server.KekropSocketConnection;
+                @Socket("/talk")
+                public final class TalkSocket {
+                    public static final List<Object> SEEN = new CopyOnWriteArrayList<>();
+
+                    @OnOpen
+                    public static void opened(@NotNull KekropSocketConnection connection) {
+                        SEEN.add(connection);
+                    }
+
+                    @OnMessage("dtoFirst")
+                    @ToSender
+                    public static @NotNull Reply dtoFirst(@NotNull Note note,
+                            @NotNull KekropSocketConnection connection) {
+                        SEEN.add(connection);
+                        return new Reply(note.text());
+                    }
+
+                    @OnMessage("dtoLast")
+                    @ToSender
+                    public static @NotNull Reply dtoLast(@NotNull KekropSocketConnection connection,
+                            @NotNull Note note) {
+                        SEEN.add(connection);
+                        return new Reply(note.text());
+                    }
+
+                    @OnMessage("bare")
+                    @ToSender
+                    public static @NotNull Reply bare(@NotNull KekropSocketConnection connection) {
+                        SEEN.add(connection);
+                        return new Reply("bare");
+                    }
+
+                    @OnMessage("silent")
+                    public static @NotNull Reply silent(@NotNull KekropSocketConnection connection) {
+                        SEEN.add(connection);
+                        return new Reply("silent");
+                    }
+
+                    @OnMessage("logout")
+                    @ToSender
+                    public static @NotNull Reply logout(@NotNull KekropSocketConnection connection) {
+                        connection.close(4000, "bye");
+                        return new Reply("late");
+                    }
+
+                    @OnMessage("twice")
+                    public static void twice(@NotNull KekropSocketConnection one,
+                            @NotNull KekropSocketConnection two) {
+                        SEEN.add(one);
+                        SEEN.add(two);
+                    }
+                }
+                """);
+        return compiledSocket(dir, sources, "com.example.TalkSocket", "/talk");
+    }
+
+    private record CompiledSocket(
+            @NotNull Harness harness, @NotNull Object dispatcher, @NotNull String qName) {
+
+        @SuppressWarnings("unchecked")
+        @NotNull
+        List<Object> staticList(@NotNull String field) throws Exception {
+            return (List<Object>)
+                    Class.forName(qName, true, harness.loader).getField(field).get(null);
+        }
+    }
+
+    /** Compiles {@code sources} with the real {@code javac} into {@code dir} and reads every class back. */
+    @NotNull
+    private static Map<String, KekropClass<?>> compileModels(
+            @NotNull Path dir, @NotNull Map<String, String> sources) throws Exception {
+        javax.tools.JavaCompiler compiler = javax.tools.ToolProvider.getSystemJavaCompiler();
+        try (javax.tools.StandardJavaFileManager fileManager =
+                compiler.getStandardFileManager(
+                        null, null, java.nio.charset.StandardCharsets.UTF_8)) {
+            fileManager.setLocation(
+                    javax.tools.StandardLocation.CLASS_OUTPUT, List.of(dir.toFile()));
+            java.io.StringWriter diagnostics = new java.io.StringWriter();
+            List<javax.tools.JavaFileObject> files = new ArrayList<>();
+            for (Map.Entry<String, String> source : sources.entrySet()) {
+                files.add(new MessageFixtureSource(source.getKey(), source.getValue()));
+            }
+            boolean succeeded =
+                    compiler.getTask(
+                                    diagnostics,
+                                    fileManager,
+                                    null,
+                                    List.of("--release", "21", "-g", "-parameters"),
+                                    null,
+                                    files)
+                            .call();
+            assertThat(succeeded).as("javac compiled the fixtures%n%s", diagnostics).isTrue();
+        }
+        Map<String, KekropClass<?>> models = new java.util.LinkedHashMap<>();
+        for (String binaryName : sources.keySet()) {
+            KekropClass<?> model =
+                    new BytecodeMapper()
+                            .read(
+                                    Files.readAllBytes(
+                                            dir.resolve(binaryName.replace('.', '/') + ".class")));
+            assertThat(model).as("%s reads back", binaryName).isNotNull();
+            models.put(binaryName, model);
+        }
+        return models;
+    }
+
+    /**
+     * Compiles {@code sources}, then generates, verifies and loads the dispatcher of {@code socketQName}
+     * and the implementation of every group interface among the sources.
+     */
+    @NotNull
+    private static CompiledSocket compiledSocket(
+            @NotNull Path dir,
+            @NotNull Map<String, String> sources,
+            @NotNull String socketQName,
+            @NotNull String path)
+            throws Exception {
+        Map<String, KekropClass<?>> models = compileModels(dir, sources);
+        Harness h = new Harness(dir);
+        h.universe.putAll(models);
+        for (KekropClass<?> model : models.values()) {
+            if (model instanceof KekropInterface group
+                    && RouteTableBuilder.groupSource(group) != null) {
+                h.generateGroupImplViaHandler(group);
+            }
+        }
+        h.generate((KekropPlainClass) models.get(socketQName));
+        h.buildWriteAndVerifyGenerated();
+        h.loadAll();
+        Object dispatcher =
+                h.invokeRegistrarAndSelect(socketQName + "$KekropSocketRegistrar", path);
+        return new CompiledSocket(h, dispatcher, socketQName);
+    }
+
     /** A {@code @CookieGroup} member with an EXPLICIT key that differs from its derived (unchanged
      * method-name) one — the oracle requirement: a fixture whose derived and explicit keys
      * happen to coincide would pass whether or not the explicit name is actually honoured, exactly how
@@ -3955,6 +4649,38 @@ class SocketDispatcherGeneratorTest {
             try (URLClassLoader verifyLoader = freshLoader()) {
                 BytecodeAssertions.assertValid(bytes, verifyLoader);
             }
+        }
+
+        @NotNull
+        Object newConnection(
+                @NotNull String address,
+                @NotNull Consumer<Object> sender,
+                @NotNull List<String> closes)
+                throws Exception {
+            Class<?> connectionClass =
+                    Class.forName(
+                            "org.kekrop.web.core.server.KekropSocketConnection", true, loader);
+            Constructor<?> ctor =
+                    connectionClass.getDeclaredConstructor(
+                            String.class,
+                            Consumer.class,
+                            Runnable.class,
+                            java.util.function.BiConsumer.class);
+            ctor.setAccessible(true);
+            Runnable closeStarted = () -> {};
+            java.util.function.BiConsumer<Object, Object> closeFrame =
+                    (code, reason) -> closes.add(code + " " + reason);
+            return ctor.newInstance(address, sender, closeStarted, closeFrame);
+        }
+
+        @NotNull
+        Map<?, ?> bindingsOf(@NotNull Object connection) throws Exception {
+            Object key = connection.getClass().getField("FRAMEWORK_BINDINGS_KEY").get(null);
+            return (Map<?, ?>)
+                    connection
+                            .getClass()
+                            .getMethod("attachment", Object.class)
+                            .invoke(connection, key);
         }
 
         @NotNull

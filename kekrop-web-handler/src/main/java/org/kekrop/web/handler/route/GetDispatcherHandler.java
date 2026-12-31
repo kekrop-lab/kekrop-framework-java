@@ -8,17 +8,10 @@ import org.kekrop.engine.Handler;
 import org.kekrop.web.Get;
 
 /**
- * The {@code @Get} owner of the seven thin per-verb handlers (WEB-HANDLER-HANDLERS-1). Each of the
- * seven owns exactly one verb annotation —
- * the engine's "one annotation, one handler" rule, genuinely held, not merely claimed (this
- * corrects an earlier, false claim of the same rule that stood in this class's own javadoc while a
- * separate {@code XxxOpenApiHandler} family independently claimed the same seven annotations; the
- * engine rejects that as a duplicate {@code handles()} before generation ever starts, so that family
- * never actually worked through the real plugin) — and delegates to both shared generators in turn:
- * {@link DispatcherGenerator} first, then {@link OpenApiFragmentGenerator}, mirroring {@code
- * SocketDispatcherHandler}'s own two-generator shape. See
- * WEB-HANDLER-HANDLERS-1 and WEB-HANDLER-HANDLERS-4 for the ordering/failure-behaviour decision and what
- * became of the seven now-deleted {@code XxxOpenApiHandler} classes.
+ * The {@code @Get} handler, one of the seven thin per-verb handlers (WEB-HANDLER-HANDLERS-1). Each
+ * owns exactly one verb annotation, as the engine's "one annotation, one handler" rule requires,
+ * and calls both shared generators in turn: {@link DispatcherGenerator} first, then {@link
+ * OpenApiFragmentGenerator} (WEB-HANDLER-HANDLERS-4).
  */
 @AutoService(Handler.class)
 public final class GetDispatcherHandler implements Handler {

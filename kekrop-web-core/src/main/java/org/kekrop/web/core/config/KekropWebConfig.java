@@ -65,7 +65,8 @@ import org.kekrop.web.core.proxy.TrustedProxyResolver;
  *                                         multipart body is governed by the upload limits instead
  * @param minThreads                       Jetty's server thread-pool minimum
  * @param maxThreads                       Jetty's server thread-pool maximum
- * @param idleTimeoutSeconds               the connector's idle timeout, in seconds
+ * @param idleTimeoutSeconds               the connector's idle timeout, in seconds; it does not apply to an
+ *                                         open WebSocket connection of a socket with a keep-alive
  * @param maxHeaderSizeBytes               the maximum size, in bytes, of a single request header block;
  *                                         a larger block is answered by Jetty's own {@code 431}
  * @param maxConnections                   the maximum number of concurrent connections this server

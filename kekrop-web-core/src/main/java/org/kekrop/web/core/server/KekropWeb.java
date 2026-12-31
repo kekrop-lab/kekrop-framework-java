@@ -516,8 +516,8 @@ public final class KekropWeb implements AutoCloseable {
     }
 
     /**
-     * A handle to every connection currently open on {@code address} — the static service behind
-     * {@code @ToAddress} and an unsolicited, out-of-band send alike ({@code
+     * A handle to every connection open on {@code address} and not closed by the server — the
+     * service behind {@code @ToAddress} and an unsolicited, out-of-band send alike ({@code
      * KekropWeb.address("/game/" + cid).send(event)}).
      *
      * @param address the socket address, in the same normalized form a connect path resolves to (see

@@ -7,9 +7,11 @@ import java.io.EOFException;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.util.Base64;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -28,6 +30,8 @@ final class RawWebSocketClient implements Closeable {
     static final int OPCODE_TEXT = 0x1;
     static final int OPCODE_BINARY = 0x2;
     static final int OPCODE_CLOSE = 0x8;
+    static final int OPCODE_PING = 0x9;
+    static final int OPCODE_PONG = 0xA;
 
     private static final int READ_TIMEOUT_MILLIS = 10_000;
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -74,7 +78,26 @@ final class RawWebSocketClient implements Closeable {
      * @throws IOException when the connection fails or the server does not answer {@code 101}
      */
     static @NotNull RawWebSocketClient connect(int port, @NotNull String path) throws IOException {
-        Socket socket = new Socket(InetAddress.getLoopbackAddress(), port);
+        return connect(port, path, 0);
+    }
+
+    /**
+     * Opens a connection with a given receive buffer, for a test whose client stops reading and needs the
+     * server's writes to stall early.
+     *
+     * @param port               the server port on the loopback interface
+     * @param path               the socket address to connect to
+     * @param receiveBufferBytes the TCP receive buffer size, or {@code 0} for the system default
+     * @return the connected client
+     * @throws IOException when the connection fails or the server does not answer {@code 101}
+     */
+    static @NotNull RawWebSocketClient connect(
+            int port, @NotNull String path, int receiveBufferBytes) throws IOException {
+        Socket socket = new Socket();
+        if (receiveBufferBytes > 0) {
+            socket.setReceiveBufferSize(receiveBufferBytes);
+        }
+        socket.connect(new InetSocketAddress(InetAddress.getLoopbackAddress(), port));
         socket.setSoTimeout(READ_TIMEOUT_MILLIS);
         RawWebSocketClient client = new RawWebSocketClient(socket);
         byte[] key = new byte[16];
@@ -152,6 +175,26 @@ final class RawWebSocketClient implements Closeable {
      */
     void sendText(@NotNull String text) throws IOException {
         send(OPCODE_TEXT, text.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /**
+     * Sends a {@code Close} frame: the closing handshake of the client, or its answer to the server's.
+     *
+     * @param status the close status
+     * @throws IOException when the write fails
+     */
+    void sendClose(int status) throws IOException {
+        send(OPCODE_CLOSE, new byte[] {(byte) (status >>> 8), (byte) status});
+    }
+
+    /**
+     * Replaces the default read timeout.
+     *
+     * @param timeout the longest a single read may block
+     * @throws IOException when the socket refuses the setting
+     */
+    void readTimeout(@NotNull Duration timeout) throws IOException {
+        socket.setSoTimeout(Math.toIntExact(timeout.toMillis()));
     }
 
     /**
